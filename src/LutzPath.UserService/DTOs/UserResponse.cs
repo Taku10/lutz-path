@@ -5,4 +5,8 @@ public record UserResponse(
     string FirstName,
     string LastName,
     string Email,
-    DateOnly? GraduationDate);
+    DateOnly? GraduationDate,
+    string? Skills,
+    string? Interests,
+    string? PreferredLocations,
+    string? PreferredLevel);

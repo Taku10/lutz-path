@@ -33,6 +33,14 @@ docker compose -f docker-compose.yml -f docker-compose.sheets.yml up --build --d
 
 See [Google Sheets setup](docs/google-sheets.md) before enabling it. The base Compose file runs without Google credentials.
 
+## Getting recommendations
+
+Open **Recommended** and choose **Edit preferences**. Enter comma-separated skills, interests and preferred locations, or select a job type. For example, try `Software, Data` under interests and `Chicago, Remote` under locations.
+
+Each filled category counts once. Matching two of three categories gives 67%. Skills and interests match words in job titles. Location checks the listing location or its remote flag. Job type checks the internship or entry-level label. Graduation date is optional and does not affect the score.
+
+The page shows up to 25 matching open postings from enabled boards. Saving a posting removes its exact link from that profile's recommendations. The score measures preference overlap, not hiring odds. Profiles are still shared on this installation until authentication is added.
+
 ## How Discover works
 
 Docker Compose enables discovery. For a standalone Job Application Service, set `Discovery__Enabled=true`.

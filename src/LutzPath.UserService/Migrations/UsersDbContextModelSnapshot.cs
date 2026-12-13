@@ -34,8 +34,20 @@ namespace LutzPath.UserService.Migrations
                     b.Property<DateOnly?>("GraduationDate")
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("Interests")
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("LastName")
                         .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("PreferredLevel")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("PreferredLocations")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Skills")
                         .HasColumnType("TEXT");
 
                     b.HasKey("Id");
