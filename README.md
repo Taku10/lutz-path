@@ -33,6 +33,18 @@ docker compose -f docker-compose.yml -f docker-compose.sheets.yml up --build --d
 
 See [Google Sheets setup](docs/google-sheets.md) before enabling it. The base Compose file runs without Google credentials.
 
+## Dashboard
+
+Open **Dashboard** for application counts, open jobs by company and employer boards.
+Interview and offer percentages use current statuses divided by submissions. Saved and Not Applied do not count as submissions.
+The app does not track past status changes.
+
+Employer boards are shared. Anyone with access to this installation can manage them until authentication is added.
+Choose a provider, enter a name and a public board token, then select **Add board** and **Sync now**.
+The dashboard supports standard provider-hosted job links. Greenhouse boards that use a custom careers hostname need a configuration entry before their first import.
+Disable hides a board from discovery and recommendations and skips future automatic imports. Saved jobs stay in the tracker.
+Each board shows its last successful sync. Failed imports keep the last successful listings.
+
 ## Getting recommendations
 
 Open **Recommended** and choose **Edit preferences**. Enter comma-separated skills, interests and preferred locations, or select a job type. For example, try `Software, Data` under interests and `Chicago, Remote` under locations.
@@ -68,8 +80,8 @@ For `Greenhouse`, use the board token and the hostname from the posting's `absol
 For `Lever`, use the public US board URL. For example, `https://jobs.lever.co/zoox` uses `BoardToken` of `zoox` and `JobHost` of `jobs.lever.co`.
 For `Ashby`, use the exact board name from the public URL. For example, `https://jobs.ashbyhq.com/ramp` uses `BoardToken` of `ramp` and `JobHost` of `jobs.ashbyhq.com`.
 Keep each combination of `Provider` and `BoardToken` unique.
-Set `Enabled` to true to show the board or false to hide it and stop downloads.
-Rebuild with `docker compose up --build --detach` after editing. Saved jobs are unaffected.
+Set `Enabled` for the initial import. Rebuild with `docker compose up --build --detach` after editing.
+Startup adds new boards to SQLite. It does not overwrite or remove existing boards. Use the dashboard to enable or disable them.
 
 ## Services and data
 
