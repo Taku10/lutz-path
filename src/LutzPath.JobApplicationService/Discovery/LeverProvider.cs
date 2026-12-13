@@ -2,8 +2,9 @@ using LutzPath.JobApplicationService.Models;
 
 namespace LutzPath.JobApplicationService.Discovery;
 
-public record LeverCategories(string? Location);
-public record LeverPosting(string? Id, string? Text, string? HostedUrl, LeverCategories? Categories);
+public record LeverCategories(string? Location, string? Commitment = null);
+public record LeverPosting(string? Id, string? Text, string? HostedUrl, LeverCategories? Categories,
+    string? WorkplaceType = null);
 
 public class LeverProvider(HttpClient client) : IJobProvider
 {
@@ -32,6 +33,8 @@ public class LeverProvider(HttpClient client) : IJobProvider
                 Id = job.Id,
                 BoardToken = company.BoardKey,
                 Company = company.Name,
+                Remote = job.WorkplaceType == "remote",
+                Level = job.Categories?.Commitment == "Internship" ? "Internship" : null,
                 Title = job.Text.Trim(),
                 Location = job.Categories?.Location ?? "",
                 JobUrl = link.AbsoluteUri

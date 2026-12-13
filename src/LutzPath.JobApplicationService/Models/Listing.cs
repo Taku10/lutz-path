@@ -9,4 +9,8 @@ public class Listing
     public required string Title { get; set; }
     public required string Location { get; set; }
     public required string JobUrl { get; set; }
+    public string? MatchUrl { get; set; }
+    public string? Level { get; set; }
+    public bool Remote { get; set; }
+    public DateTime? ClosedUtc { get; set; }
 }
