@@ -54,6 +54,7 @@ builder.Services.AddScoped<EmployerCatalog>();
 builder.Services.AddScoped<Company[]>(services => services.GetRequiredService<JobApplicationsDbContext>()
     .EmployerSources.AsNoTracking().Where(s => s.Enabled).AsEnumerable().Select(s => s.ToCompany()).ToArray());
 builder.Services.AddScoped<ListingImporter>();
+builder.Services.AddScoped<EmployerSync>();
 builder.Services.AddScoped<IJobProvider>(services => new LoggingProvider(
     services.GetRequiredService<JobProviderRouter>(),
     services.GetRequiredService<ILogger<LoggingProvider>>()));

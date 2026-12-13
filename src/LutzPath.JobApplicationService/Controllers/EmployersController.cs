@@ -1,5 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 using LutzPath.JobApplicationService.Data;
+using LutzPath.JobApplicationService.Discovery;
 using LutzPath.JobApplicationService.Models;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -39,6 +40,18 @@ public class EmployersController(JobApplicationsDbContext db) : ControllerBase
         db.EmployerSources.Add(source);
         await db.SaveChangesAsync(token);
         return Ok(source);
+    }
+
+    [HttpPost("{id:int}/sync")]
+    public async Task<IActionResult> Sync(int id, [FromServices] EmployerSync sync, CancellationToken token)
+    {
+        return await sync.RunAsync(id, token) switch
+        {
+            SyncResult.Success => NoContent(),
+            SyncResult.Disabled => Problem(statusCode: 409, detail: "Enable this board before syncing."),
+            SyncResult.Busy => Problem(statusCode: 409, detail: "A sync is running. Try again shortly."),
+            _ => Problem(statusCode: 422, detail: "No usable listings received. Check the board token. Previous jobs were kept.")
+        };
     }
 
     [HttpPut("{id:int}/enabled")]
