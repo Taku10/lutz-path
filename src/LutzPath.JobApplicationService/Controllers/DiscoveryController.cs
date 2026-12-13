@@ -10,13 +10,25 @@ namespace LutzPath.JobApplicationService.Controllers;
 public class DiscoveryController(JobApplicationsDbContext db, Company[] companies) : ControllerBase
 {
     [HttpGet]
-    public async Task<IActionResult> Search(CancellationToken token, string q = "", int page = 1)
+    public async Task<IActionResult> Search(CancellationToken token, string q = "", int page = 1,
+        string? company = null, string? provider = null, string? location = null,
+        string? level = null, bool remote = false, bool closed = false)
     {
         const int size = 25;
         if (page < 1 || page > int.MaxValue / size) return BadRequest();
 
-        var boards = companies.Select(company => company.BoardKey).ToArray();
+        var boards = companies.Where(c => provider == null || c.Provider == provider)
+            .Select(c => c.BoardKey).ToArray();
         var jobs = db.Listings.AsNoTracking().Where(job => boards.Contains(job.BoardToken));
+        jobs = jobs.Where(job => job.ClosedUtc.HasValue == closed);
+        if (company != null) jobs = jobs.Where(job => job.Company == company);
+        if (level != null) jobs = jobs.Where(job => job.Level == level);
+        if (remote) jobs = jobs.Where(job => job.Remote);
+        if (!string.IsNullOrWhiteSpace(location))
+        {
+            var city = location.Trim().ToLowerInvariant();
+            jobs = jobs.Where(job => job.Location.ToLower().Contains(city));
+        }
         if (!string.IsNullOrWhiteSpace(q))
         {
             var term = q.Trim().ToLowerInvariant();
@@ -25,9 +37,14 @@ public class DiscoveryController(JobApplicationsDbContext db, Company[] companie
                 || j.Location.ToLower().Contains(term));
         }
 
-        var total = await jobs.CountAsync(token);
-        var items = await jobs.OrderBy(j => j.Title).ThenBy(j => j.BoardToken).ThenBy(j => j.Id)
+        // Keep each source record, but show one result per posting link.
+        var keys = jobs.GroupBy(j => j.MatchUrl ?? j.JobUrl)
+            .Select(group => group.Min(j => j.BoardToken + "/" + j.Id));
+        var unique = jobs.Where(j => keys.Contains(j.BoardToken + "/" + j.Id));
+        var total = await keys.CountAsync(token);
+        var items = await unique.OrderBy(j => j.Title).ThenBy(j => j.BoardToken).ThenBy(j => j.Id)
             .Skip((page - 1) * size).Take(size).ToListAsync(token);
-        return Ok(new { total, items, hasNext = page * size < total });
+        var employers = companies.Select(c => c.Name).Distinct().Order();
+        return Ok(new { total, items, employers, hasNext = page * size < total });
     }
 }
