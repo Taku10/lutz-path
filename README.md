@@ -6,7 +6,7 @@ Built with C#/.NET 10, ASP.NET Core Web APIs, EF Core, SQLite, Docker Compose, a
 
 ## Features
 
-- Discover Stripe and Discord jobs through Greenhouse. Search by company, title or location and save a posting to your tracker.
+- Discover Stripe and Discord jobs through Greenhouse and Zoox jobs through Lever. Search by company, title or location and save a posting to your tracker.
 
 - Jobs ordered by Date Found, with search, filters, and pagination.
 - Company directories and individual job detail pages.
@@ -41,14 +41,17 @@ The worker checks each employer hourly. If a feed fails or returns no valid list
 Saved jobs stay in the tracker when a listing disappears. Check the employer link for current availability.
 
 To follow the code, start in `src/LutzPath.JobApplicationService/Discovery`.
-The worker schedules imports. The provider reads Greenhouse JSON, the logging decorator counts results,
+The worker schedules imports. JobProviderRouter selects the Greenhouse or Lever provider to read JSON, the logging decorator counts results,
 and the importer replaces one employer's listings in a transaction.
 `GET /api/jobs/discover?q=engineer&page=1` returns up to 25 listings.
 
-### Adding a Greenhouse employer
+### Adding an employer
 
 Edit `Companies` in `src/LutzPath.JobApplicationService/appsettings.json`.
-Copy an entry and set `Name`, the unique Greenhouse `BoardToken`, and `JobHost` (the hostname from the posting's `absolute_url`, without https or a path).
+Copy an entry for the same provider and set the employer's `Name`.
+For `Greenhouse`, use the board token and the hostname from the posting's `absolute_url`.
+For `Lever`, use the public US board URL. For example, `https://jobs.lever.co/zoox` uses `BoardToken` of `zoox` and `JobHost` of `jobs.lever.co`.
+Keep each combination of `Provider` and `BoardToken` unique.
 Set `Enabled` to true to show the board or false to hide it and stop downloads.
 Rebuild with `docker compose up --build --detach` after editing. Saved jobs are unaffected.
 

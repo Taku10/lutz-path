@@ -21,7 +21,7 @@ public class DiscoveryTests
         var board = JsonSerializer.Deserialize<Board>(json, JsonSerializerOptions.Web);
         var result = Assert.Single(GreenhouseProvider.Map(stripe, board));
         Assert.Equal("Chicago", result.Location);
-        Assert.Equal(42L, result.Id);
+        Assert.Equal("42", result.Id);
     }
 
     [Fact]
@@ -110,6 +110,7 @@ public class DiscoveryTests
         await migrator.MigrateAsync();
         var listing = await db.Listings.SingleAsync();
         Assert.Equal("Stripe", listing.Company);
+        Assert.Equal("1", listing.Id);
         Assert.Equal("stripe", listing.BoardToken);
     }
 

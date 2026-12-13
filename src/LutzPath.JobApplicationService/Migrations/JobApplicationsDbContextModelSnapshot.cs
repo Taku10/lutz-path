@@ -198,8 +198,8 @@ namespace LutzPath.JobApplicationService.Migrations
                     b.Property<string>("BoardToken")
                         .HasColumnType("TEXT");
 
-                    b.Property<long>("Id")
-                        .HasColumnType("INTEGER");
+                    b.Property<string>("Id")
+                        .HasColumnType("TEXT");
 
                     b.Property<string>("Company")
                         .IsRequired()
