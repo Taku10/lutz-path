@@ -147,7 +147,7 @@ function render() {
   main.setAttribute('aria-busy', String(state.loading));
   if (state.loading) return;
   if (state.view === 'discover') {
-    main.innerHTML = pageHeading('Greenhouse', 'Discover', 'Browse employer openings. Save a role to track it in Jobs.', '') +
+    main.innerHTML = pageHeading('Greenhouse · Lever', 'Discover', 'Browse employer openings. Save a role to track it in Jobs.', '') +
       `<section class="panel"><form class="toolbar">
         <input class="filter-select" type="search" name="keyword" aria-label="Company, role or city" placeholder="Company, role or city">
         <button class="button primary">Search</button>

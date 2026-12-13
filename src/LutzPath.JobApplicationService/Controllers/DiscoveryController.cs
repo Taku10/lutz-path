@@ -15,7 +15,7 @@ public class DiscoveryController(JobApplicationsDbContext db, Company[] companie
         const int size = 25;
         if (page < 1 || page > int.MaxValue / size) return BadRequest();
 
-        var boards = companies.Select(company => company.BoardToken).ToArray();
+        var boards = companies.Select(company => company.BoardKey).ToArray();
         var jobs = db.Listings.AsNoTracking().Where(job => boards.Contains(job.BoardToken));
         if (!string.IsNullOrWhiteSpace(q))
         {

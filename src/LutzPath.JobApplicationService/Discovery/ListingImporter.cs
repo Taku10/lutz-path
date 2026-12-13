@@ -12,7 +12,7 @@ public class ListingImporter(IJobProvider provider, JobApplicationsDbContext db)
 
         // A failed import rolls back only this employer's changes.
         await using var transaction = await db.Database.BeginTransactionAsync(token);
-        await db.Listings.Where(job => job.BoardToken == company.BoardToken).ExecuteDeleteAsync(token);
+        await db.Listings.Where(job => job.BoardToken == company.BoardKey).ExecuteDeleteAsync(token);
         db.Listings.AddRange(listings);
         await db.SaveChangesAsync(token);
         await transaction.CommitAsync(token);

@@ -46,11 +46,13 @@ builder.Services.AddScoped<GoogleSheetsSyncService>();
 builder.Services.AddHostedService<GoogleSheetsSyncWorker>();
 
 builder.Services.AddHttpClient<GreenhouseProvider>();
+builder.Services.AddHttpClient<LeverProvider>();
+builder.Services.AddScoped<JobProviderRouter>();
 var companies = builder.Configuration.GetSection("Companies").Get<Company[]>() ?? [];
 builder.Services.AddSingleton(companies.Where(company => company.Enabled).ToArray());
 builder.Services.AddScoped<ListingImporter>();
 builder.Services.AddScoped<IJobProvider>(services => new LoggingProvider(
-    services.GetRequiredService<GreenhouseProvider>(),
+    services.GetRequiredService<JobProviderRouter>(),
     services.GetRequiredService<ILogger<LoggingProvider>>()));
 if (builder.Configuration.GetValue<bool>("Discovery:Enabled"))
     builder.Services.AddHostedService<DiscoveryWorker>();

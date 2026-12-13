@@ -3,7 +3,11 @@ using System.Text.Json.Serialization;
 
 namespace LutzPath.JobApplicationService.Discovery;
 
-public record Company(string Name, string BoardToken, string JobHost, bool Enabled);
+public record Company(string Name, string BoardToken, string JobHost, bool Enabled, string Provider = "Greenhouse")
+{
+    // Keep existing Greenhouse keys and distinguish Lever boards with the same name.
+    public string BoardKey => Provider == "Greenhouse" ? BoardToken : $"{Provider}:{BoardToken}";
+}
 
 public interface IJobProvider
 {
@@ -37,9 +41,9 @@ public class GreenhouseProvider(HttpClient client) : IJobProvider
 
             results.Add(new Listing
             {
-                Id = job.Id,
+                Id = job.Id.ToString(System.Globalization.CultureInfo.InvariantCulture),
                 Company = company.Name,
-                BoardToken = company.BoardToken,
+                BoardToken = company.BoardKey,
                 Title = job.Title.Trim(),
                 Location = job.Location?.Name ?? "",
                 JobUrl = link.AbsoluteUri
