@@ -18,6 +18,7 @@ public class JobApplicationsDbContext : DbContext
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
+        modelBuilder.Entity<Listing>().HasKey(job => new { job.BoardToken, job.Id });
         modelBuilder.Entity<GoogleSheetBinding>().HasIndex(e => new { e.SpreadsheetId, e.SheetId, e.SourceId }).IsUnique();
         modelBuilder.Entity<GoogleSheetBinding>().HasIndex(e => new { e.SpreadsheetId, e.SheetId, e.UserId, e.JobId }).IsUnique();
         // Keep bindings as tombstones if a user deletes a record; sync must not recreate it.

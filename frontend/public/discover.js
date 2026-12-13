@@ -24,7 +24,7 @@ export function mountDiscovery(root, api, escape, save, trackedUrls) {
       if (!results.contains(loading)) return;
       if (!data.items.length && page > 1) return load(1);
       if (!data.total) {
-        results.textContent = query ? 'No matches. Try another role or city.'
+        results.textContent = query ? 'No matches. Try another company, role or city.'
           : 'No listings yet. Check that discovery is enabled and refresh in a moment.';
         return;
       }
@@ -32,7 +32,7 @@ export function mountDiscovery(root, api, escape, save, trackedUrls) {
       results.innerHTML = data.items.map((job, index) => `
         <div class="discovery-row">
           <div><a href="${escape(job.jobUrl)}" target="_blank" rel="noopener noreferrer">${escape(job.title)}</a>
-          <div>${escape(job.location || 'Location unspecified')}</div></div>
+          <div><strong>${escape(job.company)}</strong> · ${escape(job.location || 'Location unspecified')}</div></div>
           ${trackedUrls.has(job.jobUrl) ? '<span>In Jobs</span>' :
             `<button class="button" data-listing="${index}">Save job</button>`}
         </div>`).join('') + `

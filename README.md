@@ -6,7 +6,7 @@ Built with C#/.NET 10, ASP.NET Core Web APIs, EF Core, SQLite, Docker Compose, a
 
 ## Features
 
-- Discover Stripe jobs directly from Greenhouse. Search by title or location and save a posting to your tracker.
+- Discover Stripe and Discord jobs through Greenhouse. Search by company, title or location and save a posting to your tracker.
 
 - Jobs ordered by Date Found, with search, filters, and pagination.
 - Company directories and individual job detail pages.
@@ -37,13 +37,20 @@ See [Google Sheets setup](docs/google-sheets.md) before enabling it. The base Co
 
 Docker Compose enables discovery. For a standalone Job Application Service, set `Discovery__Enabled=true`.
 The first download starts with the service. Refresh Discover after a few seconds if it is empty.
-The worker checks hourly and keeps the last successful catalog if the feed fails or returns no valid listings.
+The worker checks each employer hourly. If a feed fails or returns no valid listings, the worker keeps that employer's previous results and continues with the next company.
 Saved jobs stay in the tracker when a listing disappears. Check the employer link for current availability.
 
 To follow the code, start in `src/LutzPath.JobApplicationService/Discovery`.
 The worker schedules imports. The provider reads Greenhouse JSON, the logging decorator counts results,
-and the importer replaces the public Listings table in one transaction.
+and the importer replaces one employer's listings in a transaction.
 `GET /api/jobs/discover?q=engineer&page=1` returns up to 25 listings.
+
+### Adding a Greenhouse employer
+
+Edit `Companies` in `src/LutzPath.JobApplicationService/appsettings.json`.
+Copy an entry and set `Name`, the unique Greenhouse `BoardToken`, and `JobHost` (the hostname from the posting's `absolute_url`, without https or a path).
+Set `Enabled` to true to show the board or false to hide it and stop downloads.
+Rebuild with `docker compose up --build --detach` after editing. Saved jobs are unaffected.
 
 ## Services and data
 
