@@ -17,6 +17,45 @@ namespace LutzPath.JobApplicationService.Migrations
 #pragma warning disable 612, 618
             modelBuilder.HasAnnotation("ProductVersion", "10.0.12");
 
+            modelBuilder.Entity("LutzPath.JobApplicationService.Models.EmployerSource", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("BoardToken")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("Enabled")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("JobHost")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("LastAttemptFailed")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTimeOffset?>("LastSuccess")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Provider")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Provider", "BoardToken")
+                        .IsUnique();
+
+                    b.ToTable("EmployerSources");
+                });
+
             modelBuilder.Entity("LutzPath.JobApplicationService.Models.GoogleSheetBinding", b =>
                 {
                     b.Property<int>("Id")

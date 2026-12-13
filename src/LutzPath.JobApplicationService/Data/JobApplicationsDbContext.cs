@@ -11,6 +11,7 @@ public class JobApplicationsDbContext : DbContext
 
     public DbSet<Job> Jobs => Set<Job>();
     public DbSet<Listing> Listings => Set<Listing>();
+    public DbSet<EmployerSource> EmployerSources => Set<EmployerSource>();
 
     public DbSet<JobApplication> Applications => Set<JobApplication>();
     public DbSet<GoogleSheetBinding> GoogleSheetBindings => Set<GoogleSheetBinding>();
@@ -19,6 +20,7 @@ public class JobApplicationsDbContext : DbContext
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.Entity<Listing>().HasKey(job => new { job.BoardToken, job.Id });
+        modelBuilder.Entity<EmployerSource>().HasIndex(s => new { s.Provider, s.BoardToken }).IsUnique();
         modelBuilder.Entity<GoogleSheetBinding>().HasIndex(e => new { e.SpreadsheetId, e.SheetId, e.SourceId }).IsUnique();
         modelBuilder.Entity<GoogleSheetBinding>().HasIndex(e => new { e.SpreadsheetId, e.SheetId, e.UserId, e.JobId }).IsUnique();
         // Keep bindings as tombstones if a user deletes a record; sync must not recreate it.

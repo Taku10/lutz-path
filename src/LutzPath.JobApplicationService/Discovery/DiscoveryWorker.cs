@@ -1,6 +1,6 @@
 namespace LutzPath.JobApplicationService.Discovery;
 
-public class DiscoveryWorker(Company[] companies, IServiceScopeFactory scopes, ILogger<DiscoveryWorker> logger)
+public class DiscoveryWorker(IServiceScopeFactory scopes, ILogger<DiscoveryWorker> logger)
     : BackgroundService
 {
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
@@ -14,6 +14,8 @@ public class DiscoveryWorker(Company[] companies, IServiceScopeFactory scopes, I
 
     public async Task RefreshAllAsync(CancellationToken token)
     {
+        using var catalog = scopes.CreateScope();
+        var companies = catalog.ServiceProvider.GetRequiredService<Company[]>();
         foreach (var company in companies)
         {
             token.ThrowIfCancellationRequested();

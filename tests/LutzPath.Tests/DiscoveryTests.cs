@@ -85,10 +85,11 @@ public class DiscoveryTests
         var discord = new Company("Discord", "discord", "job-boards.greenhouse.io", true);
         using var services = new ServiceCollection()
             .AddSingleton(db)
+            .AddSingleton(new[] { stripe, discord })
             .AddSingleton<IJobProvider>(new TwoBoards())
             .AddScoped<ListingImporter>()
             .BuildServiceProvider();
-        using var worker = new DiscoveryWorker([stripe, discord],
+        using var worker = new DiscoveryWorker(
             services.GetRequiredService<IServiceScopeFactory>(), NullLogger<DiscoveryWorker>.Instance);
         await worker.RefreshAllAsync(CancellationToken.None);
 
