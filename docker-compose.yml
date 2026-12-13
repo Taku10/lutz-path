@@ -31,6 +31,7 @@ services:
       ASPNETCORE_ENVIRONMENT: Development
       ASPNETCORE_HTTP_PORTS: "8080"
       ConnectionStrings__DefaultConnection: "Data Source=/data/jobapplications.db"
+      Discovery__Enabled: "true"
       Services__UserService: "http://userservice:8080/"
     volumes:
       - applications-data:/data

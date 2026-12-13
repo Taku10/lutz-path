@@ -193,6 +193,29 @@ namespace LutzPath.JobApplicationService.Migrations
                     b.ToTable("Applications");
                 });
 
+            modelBuilder.Entity("LutzPath.JobApplicationService.Models.Listing", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("JobUrl")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Location")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("Listings");
+                });
+
             modelBuilder.Entity("LutzPath.JobApplicationService.Models.JobApplication", b =>
                 {
                     b.HasOne("LutzPath.JobApplicationService.Models.Job", null)
