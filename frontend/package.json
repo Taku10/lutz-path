@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "test:ui": "playwright test",
+    "test:dashboard": "node --test tests/dashboard.test.mjs",
     "check": "node --check public/app.js && node --check public/icons.js && node --check public/resumes.js"
   },
   "devDependencies": {

@@ -83,12 +83,15 @@ public class DiscoveryTests
         db.ChangeTracker.Clear();
 
         var discord = new Company("Discord", "discord", "job-boards.greenhouse.io", true);
+        await new EmployerCatalog(db).SeedAsync([stripe, discord]);
         using var services = new ServiceCollection()
             .AddSingleton(db)
+            .AddLogging()
+            .AddScoped<EmployerSync>()
             .AddSingleton<IJobProvider>(new TwoBoards())
             .AddScoped<ListingImporter>()
             .BuildServiceProvider();
-        using var worker = new DiscoveryWorker([stripe, discord],
+        using var worker = new DiscoveryWorker(
             services.GetRequiredService<IServiceScopeFactory>(), NullLogger<DiscoveryWorker>.Instance);
         await worker.RefreshAllAsync(CancellationToken.None);
 
@@ -96,6 +99,9 @@ public class DiscoveryTests
         Assert.Equal(2, jobs.Count);
         Assert.Contains(jobs, j => j.Company == "Stripe" && j.Title == "Developer");
         Assert.Contains(jobs, j => j.Company == "Discord" && j.Title == "Intern");
+        var sources = await db.EmployerSources.AsNoTracking().ToListAsync();
+        Assert.True(sources.Single(s => s.Name == "Stripe").LastAttemptFailed);
+        Assert.NotNull(sources.Single(s => s.Name == "Discord").LastSuccess);
     }
 
     [Fact]

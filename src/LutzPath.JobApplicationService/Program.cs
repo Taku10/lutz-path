@@ -50,8 +50,11 @@ builder.Services.AddHttpClient<LeverProvider>();
 builder.Services.AddHttpClient<AshbyProvider>();
 builder.Services.AddScoped<JobProviderRouter>();
 var companies = builder.Configuration.GetSection("Companies").Get<Company[]>() ?? [];
-builder.Services.AddSingleton(companies.Where(company => company.Enabled).ToArray());
+builder.Services.AddScoped<EmployerCatalog>();
+builder.Services.AddScoped<Company[]>(services => services.GetRequiredService<JobApplicationsDbContext>()
+    .EmployerSources.AsNoTracking().Where(s => s.Enabled).AsEnumerable().Select(s => s.ToCompany()).ToArray());
 builder.Services.AddScoped<ListingImporter>();
+builder.Services.AddScoped<EmployerSync>();
 builder.Services.AddScoped<IJobProvider>(services => new LoggingProvider(
     services.GetRequiredService<JobProviderRouter>(),
     services.GetRequiredService<ILogger<LoggingProvider>>()));
@@ -73,6 +76,7 @@ using (var scope = app.Services.CreateScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<JobApplicationsDbContext>();
     await db.Database.MigrateAsync();
+    await scope.ServiceProvider.GetRequiredService<EmployerCatalog>().SeedAsync(companies);
 }
 
 app.MapControllers();

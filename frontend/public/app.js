@@ -7,7 +7,8 @@ const statusLabel = status => ({ NotApplied: 'Not applied', Assessment: 'OA / As
 const statuses = ['NotApplied', 'Saved', 'Applied', 'Assessment', 'Interview', 'Offer', 'Rejected', 'Withdrawn'];
 import { mountDiscovery } from './discover.js';
 import { mountRecommendations } from './recommendations.js';
-const views = { jobs: 'Jobs', discover: 'Discover', recommended: 'Recommended', companies: 'Companies', applications: 'Applications', reminders: 'Reminders', resumes: 'Resumes' };
+import { mountDashboard } from './dashboard.js';
+const views = { dashboard: 'Dashboard', jobs: 'Jobs', discover: 'Discover', recommended: 'Recommended', companies: 'Companies', applications: 'Applications', reminders: 'Reminders', resumes: 'Resumes' };
 const escape = value => String(value ?? '').replace(/[&<>"']/g, character => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[character]);
 const readPreference = key => { try { return localStorage.getItem(key); } catch { return null; } };
 const savePreference = (key, value) => { try { localStorage.setItem(key, value); } catch { /* The workspace also works without local storage. */ } };
@@ -147,6 +148,12 @@ function render() {
   const main = $('#main');
   main.setAttribute('aria-busy', String(state.loading));
   if (state.loading) return;
+  if (state.view === 'dashboard') {
+    main.innerHTML = pageHeading('Overview', 'Dashboard', 'Your applications and the shared job catalog.', '') +
+      '<div id="dashboard"></div>';
+    mountDashboard($('#dashboard'), api, escape, state.applications);
+    return;
+  }
   if (state.view === 'recommended') {
     const user = currentUser();
     main.innerHTML = pageHeading('Based on your profile', 'Recommended',
