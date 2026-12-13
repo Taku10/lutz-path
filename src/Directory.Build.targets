@@ -1,0 +1,5 @@
+<Project>
+  <ItemGroup>
+    <Compile Include="$(MSBuildThisFileDirectory)Shared/Session.cs" Link="Session.cs" />
+  </ItemGroup>
+</Project>

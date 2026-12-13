@@ -6,6 +6,15 @@ using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
+builder.AddSessions();
+builder.Services.AddScoped<LutzPath.UserService.Services.Accounts>();
+builder.Services.AddRateLimiter(options =>
+{
+    options.RejectionStatusCode = 429;
+    options.AddPolicy("signin", context => System.Threading.RateLimiting.RateLimitPartition.GetFixedWindowLimiter(
+        context.Connection.RemoteIpAddress?.ToString() ?? "local",
+        _ => new System.Threading.RateLimiting.FixedWindowRateLimiterOptions { PermitLimit = 30, Window = TimeSpan.FromMinutes(1) }));
+});
 
 builder.Services.AddControllers().AddJsonOptions(options =>
     options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter(allowIntegerValues: false)));
@@ -27,6 +36,8 @@ builder.Services.AddScoped<IUserService, UserService>();
 var app = builder.Build();
 
 app.UseExceptionHandler();
+app.UseRateLimiter();
+app.UseSessions();
 
 if (app.Environment.IsDevelopment())
 {
@@ -39,7 +50,13 @@ using (var scope = app.Services.CreateScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<UsersDbContext>();
     await db.Database.MigrateAsync();
+    if (args.Length == 2 && args[0] is "activate" or "grant-admin")
+    {
+        await scope.ServiceProvider.GetRequiredService<LutzPath.UserService.Services.Accounts>()
+            .SetupAsync(args[0], int.Parse(args[1]));
+        return;
+    }
 }
 
-app.MapControllers();
+app.MapControllers().RequireAuthorization();
 app.Run();

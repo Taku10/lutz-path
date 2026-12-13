@@ -37,8 +37,17 @@ namespace LutzPath.UserService.Migrations
                     b.Property<string>("Interests")
                         .HasColumnType("TEXT");
 
+                    b.Property<bool>("IsAdmin")
+                        .HasColumnType("INTEGER");
+
                     b.Property<string>("LastName")
                         .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("LoginEmail")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("PasswordHash")
                         .HasColumnType("TEXT");
 
                     b.Property<string>("PreferredLevel")
@@ -51,6 +60,9 @@ namespace LutzPath.UserService.Migrations
                         .HasColumnType("TEXT");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("LoginEmail")
+                        .IsUnique();
 
                     b.ToTable("Users");
                 });
