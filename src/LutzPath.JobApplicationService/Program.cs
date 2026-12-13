@@ -1,4 +1,5 @@
 using LutzPath.JobApplicationService.Integrations;
+using LutzPath.JobApplicationService.Discovery;
 ﻿using System.Text.Json.Serialization;
 using LutzPath.JobApplicationService.Clients;
 using LutzPath.JobApplicationService.Data;
@@ -43,6 +44,14 @@ builder.Services.AddSingleton<GoogleSheetsSyncCoordinator>();
 builder.Services.AddHttpClient<IGoogleSheetsIdWriter, GoogleSheetsIdWriter>(client => client.Timeout = TimeSpan.FromSeconds(15));
 builder.Services.AddScoped<GoogleSheetsSyncService>();
 builder.Services.AddHostedService<GoogleSheetsSyncWorker>();
+
+builder.Services.AddHttpClient<GreenhouseProvider>();
+builder.Services.AddScoped<ListingImporter>();
+builder.Services.AddScoped<IJobProvider>(services => new LoggingProvider(
+    services.GetRequiredService<GreenhouseProvider>(),
+    services.GetRequiredService<ILogger<LoggingProvider>>()));
+if (builder.Configuration.GetValue<bool>("Discovery:Enabled"))
+    builder.Services.AddHostedService<DiscoveryWorker>();
 
 var app = builder.Build();
 

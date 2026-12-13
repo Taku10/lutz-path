@@ -10,6 +10,7 @@ public class JobApplicationsDbContext : DbContext
     }
 
     public DbSet<Job> Jobs => Set<Job>();
+    public DbSet<Listing> Listings => Set<Listing>();
 
     public DbSet<JobApplication> Applications => Set<JobApplication>();
     public DbSet<GoogleSheetBinding> GoogleSheetBindings => Set<GoogleSheetBinding>();

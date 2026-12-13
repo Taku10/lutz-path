@@ -501,3 +501,16 @@ dialog::backdrop { background: #1a2a2540; backdrop-filter: blur(3px); animation:
 .resume-text { white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; line-height: 1.6; }
 .resume-confirm { display: flex; align-items: start; gap: 10px; line-height: 1.6; }
 #resume-upload { display: grid; gap: 16px; }
+.discovery-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1rem 1.25rem;
+  border-bottom: 1px solid #e3e9e6;
+  font-size: .9rem;
+  line-height: 1.6;
+}
+.discovery-row a { color: #254d3f; font-weight: 600; }
+.discovery-row button { flex-shrink: 0; }
+.discovery-results > p { padding: 1rem; }

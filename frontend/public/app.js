@@ -5,7 +5,8 @@ const $ = (selector, root = document) => root.querySelector(selector);
 const trackerFilters = { priority: '', availability: '', city: '' };
 const statusLabel = status => ({ NotApplied: 'Not applied', Assessment: 'OA / Assessment', Interview: 'Interviewing' }[status] || status);
 const statuses = ['NotApplied', 'Saved', 'Applied', 'Assessment', 'Interview', 'Offer', 'Rejected', 'Withdrawn'];
-const views = { jobs: 'Jobs', companies: 'Companies', applications: 'Applications', reminders: 'Reminders', resumes: 'Resumes' };
+import { mountDiscovery } from './discover.js';
+const views = { jobs: 'Jobs', discover: 'Discover', companies: 'Companies', applications: 'Applications', reminders: 'Reminders', resumes: 'Resumes' };
 const escape = value => String(value ?? '').replace(/[&<>"']/g, character => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[character]);
 const readPreference = key => { try { return localStorage.getItem(key); } catch { return null; } };
 const savePreference = (key, value) => { try { localStorage.setItem(key, value); } catch { /* The workspace also works without local storage. */ } };
@@ -145,6 +146,16 @@ function render() {
   const main = $('#main');
   main.setAttribute('aria-busy', String(state.loading));
   if (state.loading) return;
+  if (state.view === 'discover') {
+    main.innerHTML = pageHeading('Stripe · Greenhouse', 'Discover', 'Browse Stripe openings. Save a role to track it in Jobs.', '') +
+      `<section class="panel"><form class="toolbar">
+        <input class="filter-select" type="search" name="keyword" aria-label="Role or city" placeholder="Role or city">
+        <button class="button primary">Search</button>
+      </form><div class="discovery-results" aria-live="polite"></div></section>`;
+    const trackedUrls = new Set(trackedEntries().map(entry => entry.job.jobUrl));
+    mountDiscovery(main, api, escape, listing => openJob(null, false, listing), trackedUrls);
+    return;
+  }
   main.innerHTML = ({ jobs: renderWorkspaceJobs, companies: renderCompanyDirectory, company: renderCompanyJobs, job: renderJobDetail, applications: renderSubmittedApplications, reminders: renderReminders, resumes: renderResumes })[state.view]();
   if (restoreSearch) {
     const search = $('#workspace-search');
@@ -212,11 +223,17 @@ function openProfile(edit = false) {
   showEditor({ type: 'profile', id: user?.id }, user ? 'A little about you' : 'Make yourself at home', user ? 'Keep your profile up to date.' : 'Start with a profile. Your next chapter begins here.', fields, user ? 'Save changes' : 'Create profile');
 }
 
-function openJob(id = null, thenApply = false) {
+function openJob(id = null, thenApply = false, listing = null) {
   if (!ensureProfile()) return;
   const job = state.jobs.find(job => job.id === id);
   const fields = `${field('company', 'Company', 'text', job?.company, 'required maxlength="200" placeholder="e.g. Microsoft"')}${field('title', 'Job title', 'text', job?.title, 'required maxlength="200" placeholder="e.g. Graduate software developer"')}<div class="field-row">${field('location', 'Location', 'text', job?.location, 'maxlength="200" placeholder="e.g. Chicago or remote"', true)}${field('datePosted', 'Date posted', 'date', job?.datePosted, '', true)}</div>${field('jobUrl', 'Job posting link', 'url', job?.jobUrl, 'maxlength="2048" placeholder="https://…"', true)}${textareaField('description', 'A few details', job?.description, 'What caught your eye?')}<details class="tracker-details"><summary>Visa information & posting availability</summary>${textareaField('optFriendlyInformation','OPT friendly information',job?.optFriendlyInformation)}${textareaField('h1bVisaInformation','H-1B visa information',job?.h1bVisaInformation)}${textareaField('likelyInterviewProcess','Likely interview process',job?.likelyInterviewProcess)}${textareaField('availabilityCheckNotes','Availability check evidence',job?.availabilityCheckNotes)}${selectField('postingAvailability','Posting availability',[['Unknown','Unknown / recheck'],['Open','Open'],['Closed','Closed']],job?.postingAvailability || 'Unknown')}${field('lastAvailabilityCheck','Last availability check','datetime-local',toLocalInput(job?.lastAvailabilityCheck),'',true)}<p class="field-hint">Keep source qualifications and evidence. Availability is recorded manually.</p></details>${job ? '<p class="form-hint">Changes update this shared job posting for any profiles using it.</p>' : '<p class="form-hint">We’ll add this to your saved jobs so you can come back when you’re ready.</p>'}`;
   showEditor({ type: 'job', id: job?.id, thenApply }, job ? 'The opportunity, in detail' : 'Save a possibility', job ? 'Keep the details that matter.' : 'A good opportunity deserves a place.', fields, job ? 'Save changes' : thenApply ? 'Save & continue' : 'Save job');
+  if (listing) {
+    $('[name="company"]').value = 'Stripe';
+    $('[name="title"]').value = listing.title;
+    $('[name="location"]').value = listing.location;
+    $('[name="jobUrl"]').value = listing.jobUrl;
+  }
 }
 
 function openApplication(id = null) {

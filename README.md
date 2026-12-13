@@ -6,6 +6,8 @@ Built with C#/.NET 10, ASP.NET Core Web APIs, EF Core, SQLite, Docker Compose, a
 
 ## Features
 
+- Discover Stripe jobs directly from Greenhouse. Search by title or location and save a posting to your tracker.
+
 - Jobs ordered by Date Found, with search, filters, and pagination.
 - Company directories and individual job detail pages.
 - Application statuses, interview dates, priority, notes, and preparation information.
@@ -30,6 +32,18 @@ docker compose -f docker-compose.yml -f docker-compose.sheets.yml up --build --d
 ~~~
 
 See [Google Sheets setup](docs/google-sheets.md) before enabling it. The base Compose file runs without Google credentials.
+
+## How Discover works
+
+Docker Compose enables discovery. For a standalone Job Application Service, set `Discovery__Enabled=true`.
+The first download starts with the service. Refresh Discover after a few seconds if it is empty.
+The worker checks hourly and keeps the last successful catalog if the feed fails or returns no valid listings.
+Saved jobs stay in the tracker when a listing disappears. Check the employer link for current availability.
+
+To follow the code, start in `src/LutzPath.JobApplicationService/Discovery`.
+The worker schedules imports. The provider reads Greenhouse JSON, the logging decorator counts results,
+and the importer replaces the public Listings table in one transaction.
+`GET /api/jobs/discover?q=engineer&page=1` returns up to 25 listings.
 
 ## Services and data
 

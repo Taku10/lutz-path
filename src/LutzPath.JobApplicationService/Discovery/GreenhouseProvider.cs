@@ -1,0 +1,57 @@
+using LutzPath.JobApplicationService.Models;
+using System.Text.Json.Serialization;
+
+namespace LutzPath.JobApplicationService.Discovery;
+
+public interface IJobProvider
+{
+    Task<List<Listing>> FetchAsync(CancellationToken token);
+}
+
+public record Board(List<Posting> Jobs);
+public record Place(string? Name);
+public record Posting(long Id, string? Title, Place? Location,
+    [property: JsonPropertyName("absolute_url")] string? Url);
+
+public class GreenhouseProvider(HttpClient client) : IJobProvider
+{
+    public async Task<List<Listing>> FetchAsync(CancellationToken token)
+    {
+        var board = await client.GetFromJsonAsync<Board>(
+            "https://boards-api.greenhouse.io/v1/boards/stripe/jobs", token);
+        return Map(board);
+    }
+
+    public static List<Listing> Map(Board? board)
+    {
+        var results = new List<Listing>();
+        if (board?.Jobs == null) return results;
+
+        foreach (var job in board.Jobs.DistinctBy(j => j.Id))
+        {
+            if (job.Id <= 0 || string.IsNullOrWhiteSpace(job.Title)) continue;
+            if (!Uri.TryCreate(job.Url, UriKind.Absolute, out var link)
+                || link.Scheme != "https" || link.Host != "stripe.com") continue;
+
+            results.Add(new Listing
+            {
+                Id = job.Id,
+                Title = job.Title.Trim(),
+                Location = job.Location?.Name ?? "",
+                JobUrl = link.AbsoluteUri
+            });
+        }
+        return results;
+    }
+}
+
+// Wrap any provider to add logging without changing how it fetches jobs.
+public class LoggingProvider(IJobProvider inner, ILogger<LoggingProvider> logger) : IJobProvider
+{
+    public async Task<List<Listing>> FetchAsync(CancellationToken token)
+    {
+        var listings = await inner.FetchAsync(token);
+        logger.LogInformation("Received {Count} valid listings", listings.Count);
+        return listings;
+    }
+}
