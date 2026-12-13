@@ -66,15 +66,15 @@ public class TrackerFieldsTests
     {
         using var database = new TestDatabase<JobApplicationsDbContext>(options => new(options));
         var db = database.Context;
-        var migrations = db.Database.GetMigrations().ToArray();
         var migrator = db.GetService<IMigrator>();
-        await migrator.MigrateAsync(migrations[^2]);
+        await migrator.MigrateAsync("20261025001055_InitialCreate");
         await db.Database.ExecuteSqlRawAsync("INSERT INTO Jobs (Company, Title) VALUES ('Existing company', 'Existing role')");
         await db.Database.ExecuteSqlRawAsync("INSERT INTO Applications (UserId, JobId, Status, Notes) VALUES (7, 1, 'Saved', 'Keep these notes')");
         await migrator.MigrateAsync();
         var job = await db.Jobs.SingleAsync();
         var application = await db.Applications.SingleAsync();
         Assert.Equal("Existing company", job.Company);
+        Assert.Equal(7, job.OwnerId);
         Assert.Equal("Unknown", job.PostingAvailability);
         Assert.Null(job.OptFriendlyInformation);
         Assert.Equal("Keep these notes", application.Notes);

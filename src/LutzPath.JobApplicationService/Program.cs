@@ -9,6 +9,7 @@ using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
+builder.AddSessions();
 
 builder.Services.AddControllers().AddJsonOptions(options =>
     options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter(allowIntegerValues: false)));
@@ -34,7 +35,7 @@ builder.Services.AddHttpClient<IUserServiceClient, UserServiceClient>(client =>
         ?? throw new InvalidOperationException("UserService URL is missing.");
     client.BaseAddress = new Uri(baseUrl.TrimEnd('/') + "/");
     client.Timeout = TimeSpan.FromSeconds(5);
-});
+}).WithSession();
 
 builder.Services.Configure<GoogleSheetsOptions>(builder.Configuration.GetSection("GoogleSheets"));
 builder.Services.AddSingleton<IGoogleSheetsTokenProvider, GoogleSheetsTokenProvider>();
@@ -64,6 +65,7 @@ if (builder.Configuration.GetValue<bool>("Discovery:Enabled"))
 var app = builder.Build();
 
 app.UseExceptionHandler();
+app.UseSessions();
 
 if (app.Environment.IsDevelopment())
 {
@@ -79,5 +81,5 @@ using (var scope = app.Services.CreateScope())
     await scope.ServiceProvider.GetRequiredService<EmployerCatalog>().SeedAsync(companies);
 }
 
-app.MapControllers();
+app.MapControllers().RequireAuthorization();
 app.Run();

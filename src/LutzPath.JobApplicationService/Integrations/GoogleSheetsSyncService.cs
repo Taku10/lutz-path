@@ -83,7 +83,7 @@ public sealed class GoogleSheetsSyncService(JobApplicationsDbContext db, IGoogle
                             if(!await users.UserExistsAsync(settings.UserId,cancellationToken))throw new InvalidOperationException("Sync profile does not exist.");
                             userChecked=true;
                         }
-                        var job=new Job(); ApplyPosting(job,row);db.Jobs.Add(job);
+                        var job=new Job { OwnerId = settings.UserId }; ApplyPosting(job,row);db.Jobs.Add(job);
                         await db.SaveChangesAsync(cancellationToken);
                         var request=row.NewApplication(settings.UserId);
                         var application=new JobApplication {

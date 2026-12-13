@@ -12,28 +12,34 @@ services:
 
   userservice:
     build:
-      context: ./src/LutzPath.UserService
+      context: ./src
+      dockerfile: LutzPath.UserService/Dockerfile
     ports:
       - "127.0.0.1:${USER_SERVICE_PORT:-5001}:8080"
     environment:
       ASPNETCORE_ENVIRONMENT: Development
       ASPNETCORE_HTTP_PORTS: "8080"
+      SessionKeys: /keys
       ConnectionStrings__DefaultConnection: "Data Source=/data/users.db"
     volumes:
+      - session-keys:/keys
       - users-data:/data
 
   jobapplicationservice:
     build:
-      context: ./src/LutzPath.JobApplicationService
+      context: ./src
+      dockerfile: LutzPath.JobApplicationService/Dockerfile
     ports:
       - "127.0.0.1:${JOB_APPLICATION_SERVICE_PORT:-5002}:8080"
     environment:
       ASPNETCORE_ENVIRONMENT: Development
       ASPNETCORE_HTTP_PORTS: "8080"
+      SessionKeys: /keys
       ConnectionStrings__DefaultConnection: "Data Source=/data/jobapplications.db"
       Discovery__Enabled: "true"
       Services__UserService: "http://userservice:8080/"
     volumes:
+      - session-keys:/keys
       - applications-data:/data
     # Startup order only; HTTP calls still handle unavailable dependencies.
     depends_on:
@@ -41,26 +47,31 @@ services:
 
   reminderservice:
     build:
-      context: ./src/LutzPath.ReminderService
+      context: ./src
+      dockerfile: LutzPath.ReminderService/Dockerfile
     ports:
       - "127.0.0.1:${REMINDER_SERVICE_PORT:-5003}:8080"
     environment:
       ASPNETCORE_ENVIRONMENT: Development
       ASPNETCORE_HTTP_PORTS: "8080"
+      SessionKeys: /keys
       ConnectionStrings__DefaultConnection: "Data Source=/data/reminders.db"
       Services__JobApplicationService: "http://jobapplicationservice:8080/"
     volumes:
+      - session-keys:/keys
       - reminders-data:/data
     depends_on:
       - jobapplicationservice
 
   resumeservice:
     build:
-      context: ./src/LutzPath.ResumeService
+      context: ./src
+      dockerfile: LutzPath.ResumeService/Dockerfile
     ports:
       - "127.0.0.1:${RESUME_SERVICE_PORT:-5004}:8080"
     environment:
       ASPNETCORE_HTTP_PORTS: "8080"
+      SessionKeys: /keys
       ConnectionStrings__DefaultConnection: "Data Source=/data/resumes.db"
       Storage__Path: "/data/documents"
       Services__UserService: "http://userservice:8080/"
@@ -68,12 +79,14 @@ services:
       AI__Model: "${RESUME_AI_MODEL:-}"
       AI__ApiKey: "${RESUME_AI_API_KEY:-}"
     volumes:
+      - session-keys:/keys
       - resumes-data:/data
     depends_on:
       - userservice
       - jobapplicationservice
 
 volumes:
+  session-keys:
   users-data:
   applications-data:
   reminders-data:

@@ -16,15 +16,33 @@ function sampleResume() {
 test.describe.configure({ mode: 'serial' });
 test.use({ actionTimeout: 15000 });
 let userId, jobId, applicationId;
+const password = 'test-only-password';
+const headers = { 'X-LutzPath': '1' };
+async function login(request, email = 'avery@example.com') {
+  const response = await request.post('/api/users/account/login', { headers, data: { email, password } });
+  expect(response.status()).toBe(204);
+}
+test.beforeEach(async ({ page, request }) => {
+  if (!userId) return;
+  await login(page.request);
+  await login(request);
+});
+async function mockAdminView(page) {
+  await page.route('**/api/users/account/session', route => route.fulfill({json:{id:userId,admin:true}}));
+}
 const rowButtons = page => page.locator('.job-list tbody .role-name');
 async function submit(page) { await page.locator('#submit-editor').click(); await expect(page.locator('#editor')).not.toBeVisible(); await expect(page.locator('#refresh-button')).not.toHaveClass(/spinning/); }
 
 test('onboarding, job detail, immutable application, notes, and contextual reminder', async ({ page, request }) => {
   await page.goto('/');
-  await page.locator('#editor').getByLabel('First name', { exact: true }).fill('Avery');
-  await page.locator('#editor').getByLabel('Last name', { exact: true }).fill('Parker');
-  await page.locator('#editor').getByLabel('Email address', { exact: true }).fill('avery@example.com');
-  await submit(page);
+  await page.getByText('Create an account').click();
+  await page.getByLabel('First name').fill('Avery');
+  await page.getByLabel('Last name').fill('Parker');
+  await page.getByLabel('Email address').fill('avery@example.com');
+  await page.getByLabel('Password').fill(password);
+  await page.getByText('Create account', {exact:true}).last().click();
+  await page.waitForURL(url => url.pathname === '/');
+  await login(request);
   await expect(page.getByRole('heading', { name: 'Jobs', exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Save a job', exact: true }).click();
   await page.locator('#editor').getByLabel('Company', { exact: true }).fill('Microsoft');
@@ -68,8 +86,8 @@ test('onboarding, job detail, immutable application, notes, and contextual remin
   expect(reminders[0].applicationId).toBe(applicationId);
   for (let i=0;i<31;i++) {
     const company = i<28 ? (i%2 ? 'example   labs' : ' Example Labs ') : 'Other Company';
-    const job = await (await request.post('/api/jobs', { data:{ company, title:'Graduate role '+i, location:i%2?'Remote':'Austin', postingAvailability:i%3?'Open':'Closed' } })).json();
-    const response = await request.post('/api/applications',{data:{userId,jobId:job.id,status:i<28&&i%2?'Applied':'NotApplied',dateFound:i===30?null:i<28?'2026-10-'+String(i+1).padStart(2,'0'):'2026-09-01',priority:i%2?'Medium':'High'}});
+    const job = await (await request.post('/api/jobs', { headers, data:{ company, title:'Graduate role '+i, location:i%2?'Remote':'Austin', postingAvailability:i%3?'Open':'Closed' } })).json();
+    const response = await request.post('/api/applications',{headers,data:{userId,jobId:job.id,status:i<28&&i%2?'Applied':'NotApplied',dateFound:i===30?null:i<28?'2026-10-'+String(i+1).padStart(2,'0'):'2026-09-01',priority:i%2?'Medium':'High'}});
     expect(response.ok()).toBeTruthy();
   }
 });
@@ -124,8 +142,8 @@ test('API rejects moving a job or owner and leaves notes and reminder links inta
   const original=await (await request.get('/api/applications/'+applicationId)).json();
   const jobs=await (await request.get('/api/jobs')).json();
   for(const body of [{...original,jobId:jobs.find(j=>j.id!==jobId).id},{...original,userId:99999}]){
-    const response=await request.put('/api/applications/'+applicationId,{data:body});
-    expect(response.status()).toBe(409);
+    const response=await request.put('/api/applications/'+applicationId,{headers,data:body});
+    expect(response.status()).toBe(body.userId === userId ? 409 : 403);
   }
   expect(await (await request.get('/api/applications/'+applicationId)).json()).toEqual(original);
   const reminders=await (await request.get('/api/reminders/user/'+userId)).json();
@@ -144,20 +162,27 @@ test('failed writes retain input; applications exclude unsubmitted jobs; profile
   await expect(page.locator('#editor').getByLabel('Your notes')).toHaveValue('Preserve this unsaved text');
   await expect(page.locator('#submit-editor')).toBeEnabled();
   await page.keyboard.press('Escape');
-  await page.getByRole('button',{name:'Add profile',exact:true}).click();
-  await page.locator('#editor').getByLabel('First name',{exact:true}).fill('Jordan');
-  await page.locator('#editor').getByLabel('Last name',{exact:true}).fill('Lee');
-  await page.locator('#editor').getByLabel('Email address',{exact:true}).fill('jordan@example.com');
-  await submit(page);
+  await page.getByText('Sign out').click();
+  await page.waitForURL('**/account.html');
+  expect((await page.request.get('/api/jobs')).status()).toBe(401);
+  const registered = await page.request.post('/api/users/account/register', {headers,
+    data:{firstName:'Jordan',lastName:'Lee',email:'jordan@example.com',password}});
+  expect(registered.status()).toBe(204);
+  expect((await page.request.get('/api/jobs/employers')).status()).toBe(403);
+  expect((await page.request.get('/api/applications/'+applicationId)).status()).toBe(404);
+  expect((await page.request.get('/api/resumes?userId='+userId)).status()).toBe(403);
+  await page.goto('/');
   await expect(page.getByRole('heading',{name:'Jobs',exact:true})).toBeVisible();
   await page.getByRole('link',{name:'Companies',exact:true}).click();
   await expect(page.locator('.company-tile')).toHaveCount(0);
-  await page.getByLabel('Active profile').selectOption({label:'Avery Parker'});
+  await login(page.request);
+  await page.reload();
   await expect(page.locator('.company-tile')).toHaveCount(3);
 });
 
 test('mobile browsing, contained table scrolling, dialog keyboard and reminder completion',async({browser,baseURL})=>{
   const context=await browser.newContext({baseURL,viewport:{width:390,height:844},reducedMotion:'reduce',isMobile:true,hasTouch:true});
+  await login(context.request);
   const page=await context.newPage();const errors=[];page.on('pageerror',e=>errors.push(e.message));
   await page.goto('/#jobs');
   await expect(rowButtons(page)).toHaveCount(25);
@@ -178,6 +203,7 @@ test('mobile browsing, contained table scrolling, dialog keyboard and reminder c
 });
 
 test('Google Sheet preview is read-only, escapes source text, and reports unavailable setup', async ({page,request})=>{
+  await mockAdminView(page);
   const before=await(await request.get('/api/applications/user/'+userId)).json();
   await page.goto('/#jobs');
   await expect(rowButtons(page)).toHaveCount(25);
@@ -202,6 +228,7 @@ test('Google Sheet preview is read-only, escapes source text, and reports unavai
 });
 
 test('automatic sync status and Sync now report progress and preserve jobs on failure',async({page,request})=>{
+  await mockAdminView(page);
   let failed=false,calls=0;
   const status=()=>({enabled:true,automaticUpdatesEnabled:true,userId,intervalSeconds:300,
     lastSuccessUtc:'2026-10-25T12:00:00Z',created:0,updated:0,skipped:0,warnings:[],
@@ -249,9 +276,8 @@ test('master Word upload, approval, tailoring profiles, setup guidance and profi
   await page.getByRole('button',{name:'Tailor resume',exact:true}).click();
   await expect(modal).toContainText('Configure the AI key and model');
   await modal.getByRole('link',{name:'Open Resumes'}).click();
-  const users=await(await request.get('/api/users')).json();
-  const other=users.find(u=>u.id!==userId);
-  await page.locator('#profile-select').selectOption(String(other.id));
+  await login(page.request, 'jordan@example.com');
+  await page.reload();
   await expect(page.getByText('No master uploaded yet.')).toBeVisible();
   await expect(page.getByText('Graduate developer',{exact:true})).toHaveCount(0);
   await page.setViewportSize({width:390,height:844});
@@ -280,7 +306,7 @@ test('tailoring UI handles a simulated AI draft, review and Word export',async({
   await modal.getByLabel('Full job description').fill('We are looking for a graduate software engineer with C# and ASP.NET Core experience, interested in building useful web applications.');
   await modal.getByRole('button',{name:'Generate draft',exact:true}).click();
   await page.getByRole('button',{name:'Open draft',exact:true}).click();
-  await modal.getByLabel('Resume content', {exact:true}).fill('Avery Parker\nDeveloped a C# job tracker.');
+  await modal.getByRole('textbox', {name:'Resume content', exact:true}).fill('Avery Parker\nDeveloped a C# job tracker.');
   await modal.getByRole('checkbox').check();
   await modal.getByRole('button',{name:'Save & export Word',exact:true}).click();
   await expect(modal.getByRole('link',{name:'Download Word resume'})).toBeVisible();

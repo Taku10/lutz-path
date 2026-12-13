@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sign in · LutzPath</title>
+  <link rel="stylesheet" href="/styles.css">
+  <script type="module" src="/account.js"></script>
+</head>
+<body class="account-page">
+  <main class="panel">
+    <div class="eyebrow">LutzPath</div>
+    <h1>Sign in</h1>
+    <form>
+      <div id="names" hidden>
+        <div class="field"><label for="first">First name</label><input id="first" name="firstName" autocomplete="given-name" maxlength="100"></div>
+        <div class="field"><label for="last">Last name</label><input id="last" name="lastName" autocomplete="family-name" maxlength="100"></div>
+      </div>
+      <div class="field"><label for="email">Email address</label><input id="email" name="email" type="email" autocomplete="email" required maxlength="254"></div>
+      <div class="field"><label for="password">Password</label><input id="password" name="password" type="password" required minlength="12" maxlength="128" autocomplete="current-password"></div>
+      <p class="form-hint">Use at least 12 characters. Existing profiles need activation by the local administrator.</p>
+      <p role="alert"></p>
+      <button class="button primary">Sign in</button>
+    </form>
+    <button class="button" id="toggle">Create an account</button>
+  </main>
+</body>
+</html>

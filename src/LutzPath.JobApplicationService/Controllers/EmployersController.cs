@@ -12,6 +12,7 @@ public record NewEmployer(
     [Required, RegularExpression("Greenhouse|Lever|Ashby")] string Provider,
     [Required, RegularExpression("[a-zA-Z0-9_-]{1,100}")] string BoardToken);
 
+[Microsoft.AspNetCore.Authorization.Authorize(Roles = "Admin")]
 [ApiController]
 [Route("api/jobs/employers")]
 public class EmployersController(JobApplicationsDbContext db) : ControllerBase

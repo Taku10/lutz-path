@@ -2,6 +2,7 @@
 
 namespace LutzPath.ReminderService.Controllers;
 
+[Microsoft.AspNetCore.Authorization.AllowAnonymous]
 [ApiController]
 [Route("health")]
 public class HealthController : ControllerBase

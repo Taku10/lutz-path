@@ -167,6 +167,9 @@ namespace LutzPath.JobApplicationService.Migrations
                     b.Property<string>("OptFriendlyInformation")
                         .HasColumnType("TEXT");
 
+                    b.Property<int?>("OwnerId")
+                        .HasColumnType("INTEGER");
+
                     b.Property<string>("PostingAvailability")
                         .IsRequired()
                         .HasColumnType("TEXT");

@@ -5,8 +5,11 @@ namespace LutzPath.JobApplicationService.Data;
 
 public class JobApplicationsDbContext : DbContext
 {
-    public JobApplicationsDbContext(DbContextOptions<JobApplicationsDbContext> options) : base(options)
+    public int? Student { get; }
+
+    public JobApplicationsDbContext(DbContextOptions<JobApplicationsDbContext> options, IHttpContextAccessor? accessor = null) : base(options)
     {
+        Student = accessor?.HttpContext?.User.StudentId();
     }
 
     public DbSet<Job> Jobs => Set<Job>();
@@ -19,6 +22,10 @@ public class JobApplicationsDbContext : DbContext
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
+        // Background imports have no HTTP session. Legacy postings are visible to linked students only.
+        modelBuilder.Entity<JobApplication>().HasQueryFilter(a => Student == null || a.UserId == Student);
+        modelBuilder.Entity<Job>().HasQueryFilter(j => Student == null || j.OwnerId == Student ||
+            (j.OwnerId == null && Applications.Any(a => a.JobId == j.Id && a.UserId == Student)));
         modelBuilder.Entity<Listing>().HasKey(job => new { job.BoardToken, job.Id });
         modelBuilder.Entity<EmployerSource>().HasIndex(s => new { s.Provider, s.BoardToken }).IsUnique();
         modelBuilder.Entity<GoogleSheetBinding>().HasIndex(e => new { e.SpreadsheetId, e.SheetId, e.SourceId }).IsUnique();

@@ -5,14 +5,17 @@ namespace LutzPath.ReminderService.Data;
 
 public class RemindersDbContext : DbContext
 {
-    public RemindersDbContext(DbContextOptions<RemindersDbContext> options) : base(options)
+    private int? Student { get; }
+    public RemindersDbContext(DbContextOptions<RemindersDbContext> options, IHttpContextAccessor? accessor = null) : base(options)
     {
+        Student = accessor?.HttpContext?.User.StudentId();
     }
 
     public DbSet<Reminder> Reminders => Set<Reminder>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
+        modelBuilder.Entity<Reminder>().HasQueryFilter(r => Student == null || r.UserId == Student);
         modelBuilder.Entity<Reminder>().Property(entity => entity.DueDate)
             .HasConversion(value => value, value => DateTime.SpecifyKind(value, DateTimeKind.Utc));
 

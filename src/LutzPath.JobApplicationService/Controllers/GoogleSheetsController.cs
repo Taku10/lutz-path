@@ -7,6 +7,7 @@ using System.Text.Json;
 
 namespace LutzPath.JobApplicationService.Controllers;
 
+[Microsoft.AspNetCore.Authorization.Authorize(Roles = "Admin")]
 [ApiController]
 [Route("api/integrations/google-sheets")]
 public sealed class GoogleSheetsController(GoogleSheetsPreviewService preview, IOptions<GoogleSheetsOptions> options,
@@ -15,6 +16,7 @@ public sealed class GoogleSheetsController(GoogleSheetsPreviewService preview, I
     [HttpGet("status")]
     public async Task<IActionResult> Status(CancellationToken cancellationToken)
     {
+        if (options.Value.Enabled && User.StudentId() != options.Value.UserId) return Forbid();
         var state = db is null ? null : await db.GoogleSheetSyncStates.AsNoTracking().SingleOrDefaultAsync(e => e.Id == 1, cancellationToken);
         return Ok(new {
         enabled = options.Value.Enabled, spreadsheetId = options.Value.SpreadsheetId,
@@ -30,6 +32,7 @@ public sealed class GoogleSheetsController(GoogleSheetsPreviewService preview, I
     [HttpPost("sync")]
     public async Task<IActionResult> Sync(CancellationToken cancellationToken)
     {
+        if (User.StudentId() != options.Value.UserId) return Forbid();
         if (sync is null || !options.Value.Enabled) return Problem(statusCode:503,title:"Google Sheets is disabled.");
         try { return Ok(await sync.RunAsync(cancellationToken)); }
         catch (InvalidOperationException exception) { return Problem(statusCode:409,title:"Sync needs attention",detail:exception.Message); }
@@ -40,6 +43,7 @@ public sealed class GoogleSheetsController(GoogleSheetsPreviewService preview, I
     [HttpGet("preview")]
     public async Task<ActionResult<SheetPreview>> Preview([FromQuery] int userId, CancellationToken cancellationToken)
     {
+        if (userId != options.Value.UserId) return Forbid();
         if (userId < 1) return Problem(statusCode: 400, title: "A positive userId is required.");
         try { return Ok(await preview.PreviewAsync(userId, cancellationToken)); }
         catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
