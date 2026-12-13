@@ -7,7 +7,7 @@ export function applicationStats(applications) {
   return { total, interviews, offers, interviewShare: share(interviews), offerShare: share(offers) };
 }
 
-export async function mountDashboard(root, api, escape, applications) {
+export async function mountDashboard(root, api, escape, applications, admin) {
   const stats = applicationStats(applications);
   root.innerHTML = `
     <section class="panel">
@@ -20,7 +20,7 @@ export async function mountDashboard(root, api, escape, applications) {
       <p class="form-hint">Percentages show the current share of submitted applications.</p>
     </section>
     <section class="panel" id="open-jobs">Loading jobs…</section>
-    <section class="panel">
+    <section class="panel" ${admin ? '' : 'hidden'}>
       <h2>Employer boards</h2>
       <p class="form-hint">Changes apply to everyone. Enter a board token such as zoox, then choose Sync now.</p>
       <form class="discovery-filters toolbar">
@@ -38,7 +38,7 @@ export async function mountDashboard(root, api, escape, applications) {
   const path = '/jobs/employers';
 
   async function refresh() {
-    const [jobs, boards] = await Promise.all([api('/jobs/dashboard'), api(path)]);
+    const [jobs, boards] = await Promise.all([api('/jobs/dashboard'), admin ? api(path) : []]);
     root.querySelector('#open-jobs').innerHTML = `<h2>${jobs.total} open jobs</h2>` +
       jobs.byCompany.map(item => `<div class="dashboard-line"><div>${escape(item.company)}</div><strong>${item.count}</strong></div>`).join('');
     root.querySelector('#boards').innerHTML = boards.map(board => `

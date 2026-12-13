@@ -14,7 +14,7 @@ const readPreference = key => { try { return localStorage.getItem(key); } catch 
 const savePreference = (key, value) => { try { localStorage.setItem(key, value); } catch { /* The workspace also works without local storage. */ } };
 const state = {
   view: Object.hasOwn(views, location.hash.slice(1)) ? location.hash.slice(1) : 'jobs',
-  userId: Number(readPreference('lutzpath.profile')) || null,
+  userId: null,
   users: [], jobs: [], applications: [], reminders: [],
   query: '', applicationTab: 'All', status: '', reminderTab: 'Upcoming',
   sheetSync: null, errors: [], loading: true
@@ -26,6 +26,7 @@ let saving = false;
 let busyAction = false;
 
 const currentUser = () => state.users.find(user => user.id === state.userId);
+let admin = false;
 const jobFor = application => state.jobs.find(job => job.id === application?.jobId);
 const appFor = reminder => state.applications.find(application => application.id === reminder.applicationId);
 const activeApplications = () => state.applications.filter(application => ['Applied', 'Assessment', 'Interview'].includes(application.status));
@@ -65,13 +66,14 @@ async function api(path, options = {}) {
   try {
     response = await fetch('/api' + path, {
       ...options,
-      headers: { ...(options.body ? { 'Content-Type': 'application/json' } : {}), ...options.headers },
+      headers: { 'X-LutzPath': '1', ...(options.body ? { 'Content-Type': 'application/json' } : {}), ...options.headers },
       signal: options.signal || AbortSignal.timeout(20000)
     });
   } catch (error) {
     if (error.name === 'TimeoutError' || error.name === 'AbortError') throw new Error('This is taking longer than usual. Please try again.');
     throw new Error('We couldn’t connect. Check that LutzPath is running, then try again.');
   }
+  if (response.status === 401) location.replace('/account.html' + location.hash);
   if (!response.ok) {
     let problem = null;
     try { problem = await response.json(); } catch { /* A proxy outage may return HTML instead of JSON. */ }
@@ -83,11 +85,11 @@ async function api(path, options = {}) {
   return response.status === 204 ? null : response.json();
 }
 
-async function loadWorkspace({ welcome = false } = {}) {
+async function loadWorkspace() {
   const version = ++loadVersion;
   $('#refresh-button').classList.add('spinning');
   const errors = [];
-  const [users, jobs, sheetSync] = await Promise.allSettled([api('/users'), api('/jobs'), api('/integrations/google-sheets/status')]);
+  const [users, jobs, sheetSync] = await Promise.allSettled([api('/users'), api('/jobs'), admin ? api('/integrations/google-sheets/status') : null]);
   if (sheetSync.status === 'fulfilled') state.sheetSync = sheetSync.value;
   if (version !== loadVersion) return;
   if (users.status === 'fulfilled') {
@@ -98,7 +100,6 @@ async function loadWorkspace({ welcome = false } = {}) {
       state.applications = [];
       state.reminders = [];
     }
-    if (state.userId) savePreference('lutzpath.profile', state.userId);
   } else errors.push('Profiles could not be loaded.');
   if (jobs.status === 'fulfilled') state.jobs = jobs.value;
   else errors.push('Job details could not be loaded.');
@@ -121,7 +122,6 @@ async function loadWorkspace({ welcome = false } = {}) {
   $('#refresh-button').classList.remove('spinning');
   render();
   if (pendingScrollRestore !== null) { const top = pendingScrollRestore; pendingScrollRestore = null; requestAnimationFrame(() => window.scrollTo({top, behavior:'instant'})); }
-  if (welcome && users.status === 'fulfilled' && !state.users.length && !$('#editor').open) openProfile();
 }
 
 function renderChrome() {
@@ -132,9 +132,6 @@ function renderChrome() {
   const fullName = user ? user.firstName + ' ' + user.lastName : 'Your profile';
   $('#sidebar-name').textContent = fullName;
   $('#sidebar-avatar').textContent = user ? initials(fullName) : 'LP';
-  const profile = $('#profile-select');
-  profile.innerHTML = state.users.length ? state.users.map(user => `<option value="${user.id}">${escape(user.firstName + ' ' + user.lastName)}</option>`).join('') : '<option value="">Your profile</option>';
-  profile.value = state.userId ? String(state.userId) : '';
   $('#reminders-button').innerHTML = icon('bell') + (state.reminders.some(reminder => !reminder.completed) ? '<span class="notification-dot"></span>' : '');
   const banner = $('#connection-banner');
   banner.hidden = !state.errors.length;
@@ -151,14 +148,14 @@ function render() {
   if (state.view === 'dashboard') {
     main.innerHTML = pageHeading('Overview', 'Dashboard', 'Your applications and the shared job catalog.', '') +
       '<div id="dashboard"></div>';
-    mountDashboard($('#dashboard'), api, escape, state.applications);
+    mountDashboard($('#dashboard'), api, escape, state.applications, admin);
     return;
   }
   if (state.view === 'recommended') {
     const user = currentUser();
     main.innerHTML = pageHeading('Based on your profile', 'Recommended',
       'Up to 25 open roles. Each filled preference counts equally. Skills and interests match words in job titles.',
-      actionButton(user ? 'Edit preferences' : 'Create profile', user ? 'edit-profile' : 'new-profile', 'edit', true)) +
+      actionButton('Edit preferences', 'edit-profile', 'edit', true)) +
       '<section class="panel discovery-results" aria-live="polite"></section>';
     mountRecommendations(main.querySelector('.discovery-results'), user, api, escape, job => openJob(null, false, job));
     return;
@@ -237,12 +234,13 @@ function showEditor(config, title, description, fields, submitLabel, footer = ''
 
 function ensureProfile() {
   if (currentUser()) return true;
-  openProfile();
+  toast('Refresh the page to load your profile.', true);
   return false;
 }
 
-function openProfile(edit = false) {
-  const user = edit ? currentUser() : null;
+function openProfile() {
+  if (!ensureProfile()) return;
+  const user = currentUser();
   const fields = `<div class="field-row">${field('firstName', 'First name', 'text', user?.firstName, 'required maxlength="100" autocomplete="given-name"') }${field('lastName', 'Last name', 'text', user?.lastName, 'required maxlength="100" autocomplete="family-name"')}</div>${field('email', 'Email address', 'email', user?.email, 'required maxlength="254" autocomplete="email"')}${field('graduationDate', 'Graduation date', 'date', user?.graduationDate, '', true)}<p class="form-hint">Your profile keeps your applications and reminders together. You can switch between profiles at the top of your workspace.</p>`;
   const preferences = '<h3>Job preferences</h3><p class="form-hint">Separate choices with commas. Use Remote for remote roles.</p>' +
     field('skills', 'Skills', 'text', user?.skills, 'maxlength="250" placeholder="Python, SQL"', true) +
@@ -250,6 +248,8 @@ function openProfile(edit = false) {
     field('preferredLocations', 'Preferred locations', 'text', user?.preferredLocations, 'maxlength="250" placeholder="Chicago, Remote"', true) +
     selectField('preferredLevel', 'Preferred job type', [['Any','Any level'],['Internship','Internship'],['Entry-level','Entry-level']], user?.preferredLevel || 'Any');
   showEditor({ type: 'profile', id: user?.id }, user ? 'A little about you' : 'Make yourself at home', user ? 'Keep your profile up to date.' : 'Start with a profile. Your next chapter begins here.', fields + preferences, user ? 'Save changes' : 'Create profile');
+  $('#field-email').readOnly = true;
+  $('#editor .form-hint').textContent = 'Profile ID ' + user?.id + ' · Your email is your sign-in address.';
 }
 
 function openJob(id = null, thenApply = false, listing = null) {
@@ -337,7 +337,6 @@ async function saveEditor(event) {
       else state.users.push(user);
       if (state.userId !== user.id) { state.applications = []; state.reminders = []; }
       state.userId = user.id;
-      savePreference('lutzpath.profile', user.id);
       message = config.id ? 'Profile updated. Looking good.' : 'Welcome, ' + user.firstName + '. Make yourself at home.';
     } else if (config.type === 'job') {
       const jobUrl = optional('jobUrl');
@@ -554,7 +553,7 @@ function workspaceTable(entries) {
 }
 function renderWorkspaceJobs() {
   const entries = trackedEntries();
-  return pageHeading('Your workspace','Jobs','Every tracked opportunity, ordered by the date you found it.',actionButton('Preview Google Sheet','preview-sheet','refresh') + actionButton('Save a job','new-job','plus',true)) + sheetSyncPanel() +
+  return pageHeading('Your workspace','Jobs','Every tracked opportunity, ordered by the date you found it.',(admin ? actionButton('Preview Google Sheet','preview-sheet','refresh') : '') + actionButton('Save a job','new-job','plus',true)) + sheetSyncPanel() +
     `<section class="panel">${workspaceFilters(entries)}${workspaceTable(entries)}</section>`;
 }
 function renderSubmittedApplications() {
@@ -687,8 +686,7 @@ document.addEventListener('click', async event => {
       if (application) await openTailoring(application, jobFor(application));
       break;
     }
-    case 'new-profile': openProfile(); break;
-    case 'edit-profile': openProfile(true); break;
+    case 'edit-profile': openProfile(); break;
     case 'new-job': openJob(); break;
     case 'edit-job': openJob(id); break;
     case 'new-job-for-application': openJob(null, true); break;
@@ -718,18 +716,6 @@ document.addEventListener('change', async event => {
   if (event.target.dataset.trackerFilter) { trackerFilters[event.target.dataset.trackerFilter] = event.target.value; listPage = 1; render(); }
   if (event.target.id === 'job-sort') { listSort = event.target.value; listPage = 1; render(); }
   if (event.target.id === 'status-filter') { state.status = event.target.value; listPage = 1; render(); }
-  if (event.target.id === 'profile-select') {
-    Object.keys(trackerFilters).forEach(key => trackerFilters[key] = '');
-    listMemory.clear(); listPage = 1; listReturnRoute = 'jobs';
-    state.userId = Number(event.target.value);
-    state.applications = [];
-    state.reminders = [];
-    state.query = ''; state.status = ''; selectedJobId = null; selectedCompany = '';
-    savePreference('lutzpath.profile', state.userId);
-    render();
-    await loadWorkspace();
-    if (state.view === 'job' || state.view === 'company') { location.hash = 'jobs'; }
-  }
 });
 window.addEventListener('hashchange', () => changeView(location.hash.slice(1)));
 $('#editor').addEventListener('cancel', event => { if (saving) event.preventDefault(); });
@@ -761,9 +747,27 @@ $('#encouragement-icon').innerHTML = icon('spark');
 $('#profile-edit-icon').innerHTML = icon('down');
 $('#refresh-button').innerHTML = icon('refresh');
 $('#mobile-menu').innerHTML = icon('menu');
-$('#add-profile-button').innerHTML = icon('plus');
+const accountEvents = new BroadcastChannel('lutzpath-account');
+accountEvents.onmessage = () => location.reload();
+window.addEventListener('pageshow', event => { if (event.persisted) location.reload(); });
+$('#logout').onclick = async () => {
+  try {
+    await api('/users/account/logout', { method: 'POST' });
+    accountEvents.postMessage('logout');
+    location.replace('/account.html');
+  } catch (error) { toast(error.message, true); }
+};
 $('#today-label').textContent = new Intl.DateTimeFormat(undefined, { weekday: 'short', month: 'short', day: 'numeric' }).format(new Date());
 matchMedia('(max-width: 760px)').addEventListener('change', () => { closeNavigation(); updateNavigationAccess(); });
 updateNavigationAccess();
-changeView(location.hash.slice(1), true);
-loadWorkspace({ welcome: true });
+async function start() {
+  try {
+    const session = await api('/users/account/session');
+    if (!session.id) return location.replace('/account.html' + location.hash);
+    state.userId = session.id;
+    admin = session.admin;
+    changeView(location.hash.slice(1), true);
+    await loadWorkspace();
+  } catch (error) { $('#main').textContent = error.message; }
+}
+start();

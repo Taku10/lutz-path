@@ -531,3 +531,8 @@ dialog::backdrop { background: #1a2a2540; backdrop-filter: blur(3px); animation:
 .dashboard-line > div { flex: 1 1 220px; overflow-wrap: anywhere; }
 .dashboard-line small { display: block; margin-top: .3rem; }
 #dashboard [role=alert] { color: #953727; }
+.account-page { display: grid; min-height: 100vh; place-items: center; padding: 1rem; }
+.account-page main.panel { width: min(100%, 420px); padding: 2rem; margin: 0; }
+.account-page .field, .account-page h1 { margin-bottom: 1rem; }
+.account-page button { width: 100%; margin-top: .75rem; }
+.account-page [role=alert] { color: #923a2f; }

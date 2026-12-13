@@ -3,7 +3,7 @@ let context, version = 0, timer;
 export function configureResumes(options) { context = options; }
 async function request(path = '', options = {}) {
   const response = await fetch('/api/resumes' + path, {
-    ...options, headers: options.body instanceof FormData ? {} : {'Content-Type':'application/json'},
+    ...options, headers: { 'X-LutzPath': '1', ...(options.body instanceof FormData ? {} : {'Content-Type':'application/json'}) },
     signal: AbortSignal.timeout(25000)
   });
   if (!response.ok) { const problem = await response.json().catch(() => ({})); throw new Error(problem.detail || problem.title || 'Resume Service is unavailable. Try again later.'); }
