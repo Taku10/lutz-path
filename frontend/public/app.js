@@ -6,7 +6,8 @@ const trackerFilters = { priority: '', availability: '', city: '' };
 const statusLabel = status => ({ NotApplied: 'Not applied', Assessment: 'OA / Assessment', Interview: 'Interviewing' }[status] || status);
 const statuses = ['NotApplied', 'Saved', 'Applied', 'Assessment', 'Interview', 'Offer', 'Rejected', 'Withdrawn'];
 import { mountDiscovery } from './discover.js';
-const views = { jobs: 'Jobs', discover: 'Discover', companies: 'Companies', applications: 'Applications', reminders: 'Reminders', resumes: 'Resumes' };
+import { mountRecommendations } from './recommendations.js';
+const views = { jobs: 'Jobs', discover: 'Discover', recommended: 'Recommended', companies: 'Companies', applications: 'Applications', reminders: 'Reminders', resumes: 'Resumes' };
 const escape = value => String(value ?? '').replace(/[&<>"']/g, character => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[character]);
 const readPreference = key => { try { return localStorage.getItem(key); } catch { return null; } };
 const savePreference = (key, value) => { try { localStorage.setItem(key, value); } catch { /* The workspace also works without local storage. */ } };
@@ -146,6 +147,15 @@ function render() {
   const main = $('#main');
   main.setAttribute('aria-busy', String(state.loading));
   if (state.loading) return;
+  if (state.view === 'recommended') {
+    const user = currentUser();
+    main.innerHTML = pageHeading('Based on your profile', 'Recommended',
+      'Up to 25 open roles. Each filled preference counts equally. Skills and interests match words in job titles.',
+      actionButton(user ? 'Edit preferences' : 'Create profile', user ? 'edit-profile' : 'new-profile', 'edit', true)) +
+      '<section class="panel discovery-results" aria-live="polite"></section>';
+    mountRecommendations(main.querySelector('.discovery-results'), user, api, escape, job => openJob(null, false, job));
+    return;
+  }
   if (state.view === 'discover') {
     main.innerHTML = pageHeading('Greenhouse · Lever · Ashby', 'Discover', 'Browse employer openings. Save a role to track it in Jobs.', '') +
       `<section class="panel"><form class="toolbar discovery-filters">
@@ -227,7 +237,12 @@ function ensureProfile() {
 function openProfile(edit = false) {
   const user = edit ? currentUser() : null;
   const fields = `<div class="field-row">${field('firstName', 'First name', 'text', user?.firstName, 'required maxlength="100" autocomplete="given-name"') }${field('lastName', 'Last name', 'text', user?.lastName, 'required maxlength="100" autocomplete="family-name"')}</div>${field('email', 'Email address', 'email', user?.email, 'required maxlength="254" autocomplete="email"')}${field('graduationDate', 'Graduation date', 'date', user?.graduationDate, '', true)}<p class="form-hint">Your profile keeps your applications and reminders together. You can switch between profiles at the top of your workspace.</p>`;
-  showEditor({ type: 'profile', id: user?.id }, user ? 'A little about you' : 'Make yourself at home', user ? 'Keep your profile up to date.' : 'Start with a profile. Your next chapter begins here.', fields, user ? 'Save changes' : 'Create profile');
+  const preferences = '<h3>Job preferences</h3><p class="form-hint">Separate choices with commas. Use Remote for remote roles.</p>' +
+    field('skills', 'Skills', 'text', user?.skills, 'maxlength="250" placeholder="Python, SQL"', true) +
+    field('interests', 'Interests', 'text', user?.interests, 'maxlength="250" placeholder="Software, Data, Design"', true) +
+    field('preferredLocations', 'Preferred locations', 'text', user?.preferredLocations, 'maxlength="250" placeholder="Chicago, Remote"', true) +
+    selectField('preferredLevel', 'Preferred job type', [['Any','Any level'],['Internship','Internship'],['Entry-level','Entry-level']], user?.preferredLevel || 'Any');
+  showEditor({ type: 'profile', id: user?.id }, user ? 'A little about you' : 'Make yourself at home', user ? 'Keep your profile up to date.' : 'Start with a profile. Your next chapter begins here.', fields + preferences, user ? 'Save changes' : 'Create profile');
 }
 
 function openJob(id = null, thenApply = false, listing = null) {
@@ -304,7 +319,12 @@ async function saveEditor(event) {
   let continueApplication = null;
   try {
     if (config.type === 'profile') {
-      const body = { firstName: value('firstName'), lastName: value('lastName'), email: value('email'), graduationDate: optional('graduationDate') };
+      const body = {
+        firstName: value('firstName'), lastName: value('lastName'), email: value('email'),
+        graduationDate: optional('graduationDate'), skills: optional('skills'), interests: optional('interests'),
+        preferredLocations: optional('preferredLocations'),
+        preferredLevel: value('preferredLevel') === 'Any' ? null : value('preferredLevel')
+      };
       const user = await api('/users' + (config.id ? '/' + config.id : ''), { method: config.id ? 'PUT' : 'POST', body: JSON.stringify(body) });
       if (config.id) state.users = state.users.map(item => item.id === user.id ? user : item);
       else state.users.push(user);
