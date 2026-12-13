@@ -195,9 +195,15 @@ namespace LutzPath.JobApplicationService.Migrations
 
             modelBuilder.Entity("LutzPath.JobApplicationService.Models.Listing", b =>
                 {
+                    b.Property<string>("BoardToken")
+                        .HasColumnType("TEXT");
+
                     b.Property<long>("Id")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("INTEGER");
+
+                    b.Property<string>("Company")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
 
                     b.Property<string>("JobUrl")
                         .IsRequired()
@@ -211,7 +217,7 @@ namespace LutzPath.JobApplicationService.Migrations
                         .IsRequired()
                         .HasColumnType("TEXT");
 
-                    b.HasKey("Id");
+                    b.HasKey("BoardToken", "Id");
 
                     b.ToTable("Listings");
                 });

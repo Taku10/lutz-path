@@ -46,6 +46,8 @@ builder.Services.AddScoped<GoogleSheetsSyncService>();
 builder.Services.AddHostedService<GoogleSheetsSyncWorker>();
 
 builder.Services.AddHttpClient<GreenhouseProvider>();
+var companies = builder.Configuration.GetSection("Companies").Get<Company[]>() ?? [];
+builder.Services.AddSingleton(companies.Where(company => company.Enabled).ToArray());
 builder.Services.AddScoped<ListingImporter>();
 builder.Services.AddScoped<IJobProvider>(services => new LoggingProvider(
     services.GetRequiredService<GreenhouseProvider>(),

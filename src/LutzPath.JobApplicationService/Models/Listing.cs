@@ -4,6 +4,8 @@ namespace LutzPath.JobApplicationService.Models;
 public class Listing
 {
     public long Id { get; set; }
+    public required string BoardToken { get; set; }
+    public required string Company { get; set; }
     public required string Title { get; set; }
     public required string Location { get; set; }
     public required string JobUrl { get; set; }
