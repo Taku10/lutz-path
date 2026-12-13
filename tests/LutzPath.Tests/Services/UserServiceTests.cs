@@ -18,6 +18,10 @@ public class UserServiceTests
             FirstName = " Taylor ",
             LastName = " Student ",
             Email = "taylor@example.com",
+            Skills = " C#, SQL ",
+            Interests = "Data",
+            PreferredLocations = "Chicago, Remote",
+            PreferredLevel = "Internship",
             GraduationDate = new DateOnly(2027, 5, 15)
         };
 
@@ -31,5 +35,10 @@ public class UserServiceTests
         Assert.Equal("Student", stored.LastName);
         Assert.Equal(request.Email, stored.Email);
         Assert.Equal(request.GraduationDate, stored.GraduationDate);
+        var profile = Assert.Single(await service.GetAllAsync(default));
+        Assert.Equal("C#, SQL", profile.Skills);
+        Assert.Equal(request.Interests, profile.Interests);
+        Assert.Equal(request.PreferredLocations, profile.PreferredLocations);
+        Assert.Equal(request.PreferredLevel, profile.PreferredLevel);
     }
 }

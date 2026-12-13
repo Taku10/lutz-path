@@ -16,4 +16,13 @@ public class UserRequest
 
 
     public DateOnly? GraduationDate { get; set; }
+
+    [StringLength(250)]
+    public string? Skills { get; set; }
+    [StringLength(250)]
+    public string? Interests { get; set; }
+    [StringLength(250)]
+    public string? PreferredLocations { get; set; }
+    [RegularExpression("Internship|Entry-level")]
+    public string? PreferredLevel { get; set; }
 }
