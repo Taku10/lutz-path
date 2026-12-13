@@ -6,7 +6,7 @@ Built with C#/.NET 10, ASP.NET Core Web APIs, EF Core, SQLite, Docker Compose, a
 
 ## Features
 
-- Discover Stripe and Discord jobs through Greenhouse and Zoox jobs through Lever. Search by company, title or location and save a posting to your tracker.
+- Discover Stripe and Discord through Greenhouse, Zoox through Lever, and Notion and Ramp through Ashby.
 
 - Jobs ordered by Date Found, with search, filters, and pagination.
 - Company directories and individual job detail pages.
@@ -38,11 +38,18 @@ See [Google Sheets setup](docs/google-sheets.md) before enabling it. The base Co
 Docker Compose enables discovery. For a standalone Job Application Service, set `Discovery__Enabled=true`.
 The first download starts with the service. Refresh Discover after a few seconds if it is empty.
 The worker checks each employer hourly. If a feed fails or returns no valid listings, the worker keeps that employer's previous results and continues with the next company.
-Saved jobs stay in the tracker when a listing disappears. Check the employer link for current availability.
+Use Discover to filter by employer, platform, location, career level and remote work. Search applies all filters together.
+Internship and entry-level labels use employer data and title keywords. Remote uses workplace type where available and location text for Greenhouse.
+These labels are estimates. Check the employer link before applying.
+
+Open jobs are shown by default. Closed means the posting disappeared from a successful, nonempty board refresh.
+A returning posting reopens. Saved tracker entries remain unchanged. A partial feed can temporarily mark jobs closed.
+Discovery shows one result per posting URL after ignoring tracking parameters such as `utm_source` and `gh_src`.
+Different URLs for the same role can still appear separately.
 
 To follow the code, start in `src/LutzPath.JobApplicationService/Discovery`.
-The worker schedules imports. JobProviderRouter selects the Greenhouse or Lever provider to read JSON, the logging decorator counts results,
-and the importer replaces one employer's listings in a transaction.
+The worker schedules imports. JobProviderRouter selects a provider to read JSON. The logging decorator counts results.
+The importer updates one employer's listings per transaction and keeps closed listings for reference.
 `GET /api/jobs/discover?q=engineer&page=1` returns up to 25 listings.
 
 ### Adding an employer
@@ -51,6 +58,7 @@ Edit `Companies` in `src/LutzPath.JobApplicationService/appsettings.json`.
 Copy an entry for the same provider and set the employer's `Name`.
 For `Greenhouse`, use the board token and the hostname from the posting's `absolute_url`.
 For `Lever`, use the public US board URL. For example, `https://jobs.lever.co/zoox` uses `BoardToken` of `zoox` and `JobHost` of `jobs.lever.co`.
+For `Ashby`, use the exact board name from the public URL. For example, `https://jobs.ashbyhq.com/ramp` uses `BoardToken` of `ramp` and `JobHost` of `jobs.ashbyhq.com`.
 Keep each combination of `Provider` and `BoardToken` unique.
 Set `Enabled` to true to show the board or false to hide it and stop downloads.
 Rebuild with `docker compose up --build --detach` after editing. Saved jobs are unaffected.
