@@ -23,7 +23,30 @@ Install Docker Desktop and use Linux containers. From the repository root:
 docker compose up --build --detach
 ~~~
 
-Open [LutzPath](http://localhost:3000). Create a profile to start tracking jobs. A fresh checkout does not contain personal records or credentials.
+Open [LutzPath](http://localhost:3000). Create a student account with a password of 12–128 characters or sign in. A fresh checkout has no accounts.
+
+### Upgrading existing profiles
+
+Back up the data volumes before upgrading. Profiles created before login was introduced are preserved. A local operator must activate them before sign-in. Public registration cannot claim an existing email.
+Run these commands from the repository root with the updated containers running. First identify the intended profile on your machine.
+
+~~~powershell
+docker compose exec userservice dotnet LutzPath.UserService.dll list-profiles
+~~~
+
+Replace 1 with that profile ID. Use activation only for an existing passwordless profile. Enter the password at the hidden prompt.
+
+~~~powershell
+docker compose exec userservice dotnet LutzPath.UserService.dll activate 1
+~~~
+
+To give a trusted account employer management access, verify its profile ID first, then run this separate command and sign in again.
+
+~~~powershell
+docker compose exec userservice dotnet LutzPath.UserService.dll grant-admin 1
+~~~
+
+The profile ID appears in Manage profile. Previously shared job postings are read-only for their linked profiles. Unlinked legacy jobs remain stored but are hidden. Sheets access requires the administrator role and the configured profile ID.
 
 To run your configured Google Sheets integration, use both Compose files:
 
@@ -39,7 +62,7 @@ Open **Dashboard** for application counts, open jobs by company and employer boa
 Interview and offer percentages use current statuses divided by submissions. Saved and Not Applied do not count as submissions.
 The app does not track past status changes.
 
-Employer boards are shared. Anyone with access to this installation can manage them until authentication is added.
+Employer boards are shared. Only administrators can manage them.
 Choose a provider, enter a name and a public board token, then select **Add board** and **Sync now**.
 The dashboard supports standard provider-hosted job links. Greenhouse boards that use a custom careers hostname need a configuration entry before their first import.
 Disable hides a board from discovery and recommendations and skips future automatic imports. Saved jobs stay in the tracker.
@@ -51,7 +74,7 @@ Open **Recommended** and choose **Edit preferences**. Enter comma-separated skil
 
 Each filled category counts once. Matching two of three categories gives 67%. Skills and interests match words in job titles. Location checks the listing location or its remote flag. Job type checks the internship or entry-level label. Graduation date is optional and does not affect the score.
 
-The page shows up to 25 matching open postings from enabled boards. Saving a posting removes its exact link from that profile's recommendations. The score measures preference overlap, not hiring odds. Profiles are still shared on this installation until authentication is added.
+The page shows up to 25 matching open postings from enabled boards. Saving a posting removes its exact link from that profile's recommendations. The score measures preference overlap.
 
 ## How Discover works
 
@@ -151,4 +174,4 @@ Copy .env.example to .env only for a new setup; preserve your existing .env when
 
 Credentials, databases, dependencies, build output, and private recovery artifacts are excluded from Git. Personal data in an existing Docker volume is not part of a GitHub push.
 
-Profiles are workspace selectors, not authentication. Reminders are stored in the app and do not send notifications. Keep one replica per API while using SQLite.
+This setup is for local use. The APIs share ASP.NET Core cookie keys in the session-keys volume. Protect that volume like a credential. Browser sessions expire after eight hours. Sign out clears the browser cookie. Write requests require the X-LutzPath header set to 1. Use HTTPS before deploying beyond localhost. Reminders stay in the app. Keep one replica per API while using SQLite.

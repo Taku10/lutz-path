@@ -50,6 +50,12 @@ using (var scope = app.Services.CreateScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<UsersDbContext>();
     await db.Database.MigrateAsync();
+    if (args is ["list-profiles"])
+    {
+        foreach (var user in await db.Users.OrderBy(u => u.Id).Select(u => new { u.Id, u.Email }).ToListAsync())
+            Console.WriteLine($"Profile {user.Id}: {user.Email}");
+        return;
+    }
     if (args.Length == 2 && args[0] is "activate" or "grant-admin")
     {
         await scope.ServiceProvider.GetRequiredService<LutzPath.UserService.Services.Accounts>()
