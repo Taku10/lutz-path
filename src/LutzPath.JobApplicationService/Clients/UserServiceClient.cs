@@ -1,4 +1,5 @@
 ﻿using System.Net;
+using Microsoft.AspNetCore.DataProtection;
 using LutzPath.JobApplicationService.Exceptions;
 using LutzPath.JobApplicationService.Interfaces;
 
@@ -9,8 +10,10 @@ public class UserServiceClient : IUserServiceClient
     private readonly HttpClient _httpClient;
     private readonly ILogger<UserServiceClient> _logger;
 
-    public UserServiceClient(HttpClient httpClient, ILogger<UserServiceClient> logger)
+    private readonly IDataProtectionProvider? _keys;
+    public UserServiceClient(HttpClient httpClient, ILogger<UserServiceClient> logger, IDataProtectionProvider? keys = null)
     {
+        _keys = keys;
         _httpClient = httpClient;
         _logger = logger;
     }
@@ -19,7 +22,16 @@ public class UserServiceClient : IUserServiceClient
     {
         try
         {
-            using var response = await _httpClient.GetAsync($"api/users/{userId}", cancellationToken);
+            // Scheduled Sheets imports only need an existence check.
+            using var request = new HttpRequestMessage(HttpMethod.Get, $"api/users/{userId}");
+            if (_keys != null)
+            {
+                request.RequestUri = new Uri($"api/users/{userId}/exists", UriKind.Relative);
+                var proof = _keys.CreateProtector("LutzPath.UserExists").ToTimeLimitedDataProtector()
+                    .Protect(userId.ToString(), TimeSpan.FromMinutes(1));
+                request.Headers.Add("X-User-Check", proof);
+            }
+            using var response = await _httpClient.SendAsync(request, cancellationToken);
             if (response.StatusCode == HttpStatusCode.NotFound)
             {
                 return false;

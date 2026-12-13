@@ -13,6 +13,7 @@ internal static class Session
         if (builder.Configuration["SessionKeys"] is string path)
             keys.PersistKeysToFileSystem(new DirectoryInfo(path));
         builder.Services.AddHttpContextAccessor();
+        builder.Services.Configure<Microsoft.AspNetCore.Mvc.MvcOptions>(options => options.Filters.Add(new OwnerCheck()));
         builder.Services.AddAuthorization();
         builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
             .AddCookie(options =>
@@ -42,6 +43,21 @@ internal static class Session
         });
         app.UseAuthentication();
         app.UseAuthorization();
+    }
+
+    // Check bound values, whether they came from a route, query string or request body.
+    private class OwnerCheck : Microsoft.AspNetCore.Mvc.Filters.ActionFilterAttribute
+    {
+        public override void OnActionExecuting(Microsoft.AspNetCore.Mvc.Filters.ActionExecutingContext context)
+        {
+            var student = context.HttpContext.User.StudentId();
+            foreach (var (name, value) in context.ActionArguments)
+            {
+                var owner = name == "userId" ? value : value?.GetType().GetProperty("UserId")?.GetValue(value);
+                if (owner is int id && id != student)
+                    context.Result = new Microsoft.AspNetCore.Mvc.ForbidResult();
+            }
+        }
     }
 
     // Only attach this handler to trusted internal API clients.

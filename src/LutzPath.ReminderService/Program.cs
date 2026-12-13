@@ -7,6 +7,7 @@ using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
+builder.AddSessions();
 
 builder.Services.AddControllers().AddJsonOptions(options =>
     options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter(allowIntegerValues: false)));
@@ -31,11 +32,12 @@ builder.Services.AddHttpClient<IApplicationServiceClient, ApplicationServiceClie
         ?? throw new InvalidOperationException("JobApplicationService URL is missing.");
     client.BaseAddress = new Uri(baseUrl.TrimEnd('/') + "/");
     client.Timeout = TimeSpan.FromSeconds(5);
-});
+}).WithSession();
 
 var app = builder.Build();
 
 app.UseExceptionHandler();
+app.UseSessions();
 
 if (app.Environment.IsDevelopment())
 {
@@ -50,5 +52,5 @@ using (var scope = app.Services.CreateScope())
     await db.Database.MigrateAsync();
 }
 
-app.MapControllers();
+app.MapControllers().RequireAuthorization();
 app.Run();

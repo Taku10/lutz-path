@@ -1,4 +1,5 @@
 ﻿using LutzPath.UserService.DTOs;
+using Microsoft.AspNetCore.DataProtection;
 using LutzPath.UserService.Interfaces;
 using Microsoft.AspNetCore.Mvc;
 
@@ -20,6 +21,19 @@ public class UsersController : ControllerBase
     {
         var profile = await _service.GetByIdAsync(User.StudentId(), cancellationToken);
         return profile == null ? Unauthorized() : Ok(new[] { profile });
+    }
+
+    [HttpGet("{id:int:min(1)}/exists"), Microsoft.AspNetCore.Authorization.AllowAnonymous]
+    public async Task<IActionResult> Exists(int id, [FromServices] IDataProtectionProvider keys, CancellationToken token)
+    {
+        if (!Request.Headers.TryGetValue("X-User-Check", out var proof)) return Unauthorized();
+        try
+        {
+            var protector = keys.CreateProtector("LutzPath.UserExists").ToTimeLimitedDataProtector();
+            if (protector.Unprotect(proof.ToString()) != id.ToString()) return Unauthorized();
+        }
+        catch (System.Security.Cryptography.CryptographicException) { return Unauthorized(); }
+        return await _service.GetByIdAsync(id, token) == null ? NotFound() : Ok();
     }
 
     [HttpGet("{id:int:min(1)}")]

@@ -30,7 +30,7 @@ public class JobService : IJobService
 
     public async Task<JobResponse> CreateAsync(JobRequest request, CancellationToken cancellationToken)
     {
-        var entity = new Job();
+        var entity = new Job { OwnerId = _db.Student };
         ApplyRequest(entity, request);
         _db.Jobs.Add(entity);
         await _db.SaveChangesAsync(cancellationToken);
@@ -40,7 +40,7 @@ public class JobService : IJobService
     public async Task<JobResponse?> UpdateAsync(int id, JobRequest request, CancellationToken cancellationToken)
     {
         var entity = await _db.Jobs.SingleOrDefaultAsync(entity => entity.Id == id, cancellationToken);
-        if (entity is null)
+        if (entity is null || entity.OwnerId != _db.Student)
         {
             return null;
         }
@@ -53,7 +53,7 @@ public class JobService : IJobService
     public async Task<bool> DeleteAsync(int id, CancellationToken cancellationToken)
     {
         var entity = await _db.Jobs.SingleOrDefaultAsync(entity => entity.Id == id, cancellationToken);
-        if (entity is null)
+        if (entity is null || entity.OwnerId != _db.Student)
         {
             return false;
         }
