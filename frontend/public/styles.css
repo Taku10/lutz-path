@@ -454,7 +454,20 @@ dialog::backdrop { background: #1a2a2540; backdrop-filter: blur(3px); animation:
 .more-filters { border-top:1px solid var(--line); padding:12px 20px; font-size: 13px; }
 .more-filters summary { cursor:pointer; width:fit-content; }
 .more-filters .tracker-filters { padding:16px 0 0; }
-.job-list .role-name { white-space:normal; overflow-wrap:anywhere; max-width:310px; font-size:13px; line-height:1.6; }
+.tracker-role { display: flex; align-items: center; gap: 14px; }
+.tracker-role > div { min-width: 0; }
+.job-list .role-name, .job-list .company-link { white-space: normal; overflow-wrap: anywhere; }
+.job-list .role-name { max-width: 330px; font-size: 16px; font-weight: 600; line-height: 1.35; }
+.job-list .company-link, .job-list td { font-size: 14px; }
+.job-list th { font-size: 13px; color: var(--ink); }
+.job-list .status-badge { padding: 5px 10px; border-radius: 20px; font-size: 13px; }
+.job-list .status-badge::before { width: 6px; height: 6px; }
+.job-toolbar .search-box, .job-toolbar .filter-select {
+  background: var(--soft); color: var(--ink); height: 44px; border-radius: 10px; font-size: 14px;
+}
+.job-toolbar .search-box input { width: 100%; font-size: 15px; color: var(--ink); }
+.job-toolbar .search-box .icon { width: 18px; height: 18px; }
+.more-filters summary { color: var(--action); font-weight: 600; }
 .company-link { display:block; padding:4px 0 0; border:0; background:none; color:var(--muted); text-align:left; font-size: 13px; cursor:pointer; white-space:normal; }
 .company-link:hover { color:var(--accent); text-decoration:underline; }
 .availability { font-size: 13px; border-radius:20px; padding:5px 9px; background:var(--soft); }
@@ -681,4 +694,32 @@ input, select, textarea, dialog { color: var(--ink); }
   .result-pager { gap: 4px; font-size: 12px; }
   .result-pager .button { padding: 8px; font-size: 12px; }
   .job-search .filter-select { font-size: 16px; }
+}
+
+/* Stack the same job data on small screens so every field stays in view. */
+@media (max-width: 960px) {
+  .job-toolbar { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .job-toolbar .search-box { grid-column: 1 / -1; }
+  .job-toolbar .filter-select { width: 100%; max-width: none; }
+  .job-list, .job-list tbody { display: block; }
+  .job-list thead { position: absolute; clip-path: inset(100%); }
+  .job-list tr {
+    display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: center;
+    gap: 10px; padding: 18px; border-top: 1px solid var(--line);
+  }
+  .job-list td, .job-list td:first-child { padding: 0; border: 0; white-space: normal; overflow-wrap: anywhere; }
+  .job-list td:first-child, .job-list .tracker-location { grid-column: 1 / -1; max-width: none; }
+  .job-list .tracker-location { margin-left: 56px; min-width: 0; }
+  .job-list td[data-label]::before { content: attr(data-label) " "; color: var(--ink); font-weight: 500; }
+  .job-list td[data-label="Interview"] { grid-column: 1 / -1; grid-row: 4; }
+  .job-list td:last-child { grid-column: 2; grid-row: 3; }
+  .job-list td:nth-child(4):not([data-label]) { grid-row: 4; }
+}
+@media (max-width: 580px) {
+  .job-toolbar { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px; padding: 14px; }
+  .job-toolbar .list-control:last-child { grid-column: 1 / -1; }
+  .job-toolbar .list-control { min-width: 0; }
+  .job-toolbar .search-box input, .job-toolbar .filter-select { font-size: 16px; }
+  .pagination > div { width: 100%; justify-content: space-between; gap: 4px; }
+  .pagination .button { padding: 8px; }
 }
