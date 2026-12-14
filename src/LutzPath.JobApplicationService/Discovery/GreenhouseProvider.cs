@@ -17,14 +17,14 @@ public interface IJobProvider
 public record Board(List<Posting> Jobs);
 public record Place(string? Name);
 public record Posting(long Id, string? Title, Place? Location,
-    [property: JsonPropertyName("absolute_url")] string? Url);
+    [property: JsonPropertyName("absolute_url")] string? Url, string? Content = null);
 
 public class GreenhouseProvider(HttpClient client) : IJobProvider
 {
     public async Task<List<Listing>> FetchAsync(Company company, CancellationToken token)
     {
         var board = await client.GetFromJsonAsync<Board>(
-            $"https://boards-api.greenhouse.io/v1/boards/{Uri.EscapeDataString(company.BoardToken)}/jobs", token);
+            $"https://boards-api.greenhouse.io/v1/boards/{Uri.EscapeDataString(company.BoardToken)}/jobs?content=true", token);
         return Map(company, board);
     }
 
@@ -45,6 +45,7 @@ public class GreenhouseProvider(HttpClient client) : IJobProvider
                 Company = company.Name,
                 BoardToken = company.BoardKey,
                 Title = job.Title.Trim(),
+                Description = PostingText.FromHtml(job.Content),
                 Location = job.Location?.Name ?? "",
                 JobUrl = link.AbsoluteUri
             });

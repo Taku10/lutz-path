@@ -14,6 +14,29 @@ public class EnhancedDiscoveryTests
         "Chicago", true, "FullTime", "Hybrid", true);
 
     [Fact]
+    public void GreenhouseConvertsEncodedParagraphsAndLists()
+    {
+        var text = PostingText.FromHtml("&lt;p&gt;Design &amp;amp; build&lt;/p&gt;<ul><li>Write tests</li></ul>");
+        Assert.Equal("Design & build\n\n• Write tests", text);
+    }
+
+    [Fact]
+    public async Task DescriptionsAreOnlyReturnedByEnabledBoardDetails()
+    {
+        using var database = new TestDatabase<JobApplicationsDbContext>(options => new(options));
+        var board = new AshbyBoard([job with { DescriptionPlain = "Example description" }]);
+        var listing = Assert.Single(AshbyProvider.Map(company, board));
+        database.Context.Listings.Add(listing);
+        await database.Context.SaveChangesAsync();
+        Assert.DoesNotContain("Example description", JsonSerializer.Serialize(listing));
+        var controller = new DiscoveryController(database.Context, [company]);
+        var result = await controller.Details(company.BoardKey, Id, default);
+        Assert.Contains("Example description", JsonSerializer.Serialize(Assert.IsType<OkObjectResult>(result).Value));
+        var disabled = new DiscoveryController(database.Context, []);
+        Assert.IsType<NotFoundResult>(await disabled.Details(company.BoardKey, Id, default));
+    }
+
+    [Fact]
     public void MissingRemoteFlagDoesNotBreakAnAshbyBoard()
     {
         var json = """
