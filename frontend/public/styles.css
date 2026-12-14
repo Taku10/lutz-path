@@ -523,6 +523,11 @@ dialog::backdrop { background: #1a2a2540; backdrop-filter: blur(3px); animation:
 }
 .discovery-row a { color: var(--accent); font-weight: 600; }
 .discovery-row button { flex-shrink: 0; }
+.discovery-row > div { flex: 1; overflow-wrap: anywhere; }
+@media (max-width: 580px) {
+  .discovery-row { flex-wrap: wrap; padding: 1rem 0; gap: 10px; }
+  .discovery-row button { width: 100%; }
+}
 .discovery-results > p { padding: 1rem; }
 .discovery-filters.toolbar {
   display: grid;
@@ -630,4 +635,50 @@ input, select, textarea, dialog { color: var(--ink); }
   .home-intro svg { display: none; }
   .dashboard-stats { grid-template-columns: repeat(2,minmax(0,1fr)); }
   #dashboard .dashboard-stats strong { font-size: 21px; }
+}
+/* Discover and For you */
+.job-search { display: grid; grid-template-columns: 2fr 1fr repeat(4,auto); align-items: center; padding: 14px; gap: 12px; }
+.job-search .filter-select { width: 100%; min-width: 0; height: 44px; color: var(--ink); background: var(--soft); }
+.job-search label { white-space: nowrap; font-size: 14px; }
+.job-search .filter-toggle[aria-expanded=true] { background: var(--wash); color: var(--accent); }
+.clear-search,.back-results { color: var(--accent); background: transparent; border: none; font-size: 14px; padding: 10px; }
+#more-options { grid-column: 1/-1; display: grid; grid-template-columns: repeat(4,1fr); gap: 10px; }
+.result-pager,.posting-brand,.posting-actions,.posting-tags { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
+.result-pager { justify-content: space-between; color: var(--muted); font-size: 14px; margin: 16px 0; }
+.job-browser { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 24px; align-items: start; }
+.result-list,.posting.panel { max-height: max(440px, 68vh); overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
+.result-list { position: relative; padding: 4px; }
+.result-item { display: grid; grid-template-columns: auto 1fr auto; gap: 14px; align-items: center; width: 100%; text-align: left; border: 1px solid transparent; border-radius: 14px; padding: 18px 14px; background: transparent; color: var(--ink); overflow-wrap: anywhere; }
+.result-item:hover { background: var(--soft); }
+.result-item[aria-pressed=true] { background: var(--wash); border-color: color-mix(in srgb,var(--accent) 25%,transparent); }
+.result-item strong { display: block; font-size: 16px; line-height: 1.35; margin: 4px 0; font-weight: 600; }
+.result-company,.result-item small,.posting-meta { font-size: 14px; color: var(--muted); }
+.result-item .icon { color: var(--muted); width: 16px; }
+.company-mark { display: inline-grid; place-items: center; width: 42px; height: 42px; border-radius: 12px; color: white; font: 700 21px "DM Sans",sans-serif; flex-shrink: 0; }
+.posting.panel { padding: clamp(22px,3vw,42px); overflow-wrap: anywhere; scroll-margin-top: 80px; }
+.posting h2 { font: 450 clamp(27px,2.6vw,38px)/1.15 "Source Serif 4",Georgia,serif; margin: 20px 0 10px; letter-spacing: -.035em; }
+.posting h3 { font-size: 18px; margin: 24px 0 12px; }
+.posting-text { white-space: pre-line; font-size: 16px; line-height: 1.7; }
+.posting-actions { border-bottom: 1px solid var(--line); padding: 22px 0; }
+.posting-tags span,.fit { display: block; width: fit-content; padding: 4px 9px; margin-top: 10px; background: var(--soft); font-size: 13px; border-radius: 7px; }
+.fit,.match-note { color: var(--success); background: var(--mint); }
+.match-note { padding: 14px 18px; border-radius: 12px; margin-top: 18px; }
+.back-results { display: none; }
+@media(max-width: 1000px) {
+  .job-search { grid-template-columns: repeat(4,minmax(0,1fr)); }
+  .job-search input.filter-select { grid-column: span 2; }
+}
+@media(max-width: 820px) {
+  .job-browser { display: block; }
+  .job-browser:not(.reading) .posting,.job-browser.reading .result-list { display: none; }
+  .back-results { display: block; padding-left: 0; margin-bottom: 15px; }
+  .result-list,.posting.panel { max-height: none; }
+  .result-item[aria-pressed=true] { background: transparent; border-color: transparent; }
+  .result-item { padding: 16px 4px; border-bottom: 1px solid var(--line); border-radius: 0; }
+}
+@media(max-width: 580px) {
+  .job-search,#more-options { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; }
+  .result-pager { gap: 4px; font-size: 12px; }
+  .result-pager .button { padding: 8px; font-size: 12px; }
+  .job-search .filter-select { font-size: 16px; }
 }

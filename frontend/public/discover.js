@@ -1,3 +1,5 @@
+import { showJobs } from './job-browser.js';
+
 // Keep the current page when saving a job redraws the workspace.
 let filters = new URLSearchParams();
 let currentPage = 1;
@@ -10,7 +12,16 @@ export function mountDiscovery(root, api, escape, save, trackedUrls) {
     form.elements[name].value = filters.get(name) || '';
   }
   form.elements.remote.checked = filters.has('remote');
+  const toggle = form.querySelector('.filter-toggle');
+  const options = form.querySelector('#more-options');
+  function expand(open) {
+    options.hidden = !open;
+    toggle.setAttribute('aria-expanded', String(open));
+  }
+  toggle.onclick = () => expand(options.hidden);
+  expand(['company', 'provider', 'level', 'closed'].some(key => filters.has(key)));
   form.onreset = () => {
+    expand(false);
     filters = new URLSearchParams();
     load(1);
   };
@@ -45,24 +56,15 @@ export function mountDiscovery(root, api, escape, save, trackedUrls) {
         return;
       }
 
-      results.innerHTML = data.items.map((job, index) => `
-        <div class="discovery-row">
-          <div><a href="${escape(job.jobUrl)}" target="_blank" rel="noopener noreferrer">${escape(job.title)}</a>
-          <div><strong>${escape(job.company)}</strong> · ${escape(job.location || 'Location unspecified')}
-          ${job.level ? ' · ' + escape(job.level) : ''}${job.remote ? ' · Remote' : ''}</div></div>
-          ${job.closedUtc ? '<span>Closed</span>' : trackedUrls.has(job.jobUrl) ? '<span>In Jobs</span>' :
-            `<button class="button" data-listing="${index}">Save job</button>`}
-        </div>`).join('') + `
-        <div class="panel-bottom">
+      results.innerHTML = `
+        <div class="result-pager">
           <button class="button" id="previous-page" ${page === 1 ? 'disabled' : ''}>Previous</button>
-          <span>Page ${page} · ${data.total} listings</span>
+          <span>Page ${page} · ${data.total.toLocaleString()} ${data.total === 1 ? 'job' : 'jobs'}</span>
           <button class="button" id="next-page" ${data.hasNext ? '' : 'disabled'}>Next</button>
-        </div>`;
+        </div><div class="result-body"></div>`;
+      showJobs(results.querySelector('.result-body'), data.items.map(job => ({job})), api, escape, save, trackedUrls);
       results.querySelector('#previous-page').onclick = () => load(page - 1);
       results.querySelector('#next-page').onclick = () => load(page + 1);
-      for (const button of results.querySelectorAll('[data-listing]')) {
-        button.onclick = () => save(data.items[button.dataset.listing]);
-      }
     } catch {
       if (results.contains(loading)) results.textContent = 'Could not load jobs. Search again to retry.';
     }

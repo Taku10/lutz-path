@@ -250,6 +250,9 @@ namespace LutzPath.JobApplicationService.Migrations
                         .IsRequired()
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("Description")
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("JobUrl")
                         .IsRequired()
                         .HasColumnType("TEXT");

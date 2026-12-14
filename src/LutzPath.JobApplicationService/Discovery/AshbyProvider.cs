@@ -4,7 +4,7 @@ namespace LutzPath.JobApplicationService.Discovery;
 
 public record AshbyBoard(List<AshbyJob>? Jobs);
 public record AshbyJob(string? Id, string? Title, string? JobUrl, string? Location,
-    bool IsListed, string? EmploymentType, string? WorkplaceType, bool? IsRemote);
+    bool IsListed, string? EmploymentType, string? WorkplaceType, bool? IsRemote, string? DescriptionPlain = null);
 
 public class AshbyProvider(HttpClient client) : IJobProvider
 {
@@ -32,6 +32,7 @@ public class AshbyProvider(HttpClient client) : IJobProvider
                 BoardToken = company.BoardKey,
                 Company = company.Name,
                 Title = job.Title.Trim(),
+                Description = job.DescriptionPlain?.Trim(),
                 Location = job.Location ?? "",
                 JobUrl = link.AbsoluteUri,
                 Level = job.EmploymentType == "Intern" ? "Internship" : null,

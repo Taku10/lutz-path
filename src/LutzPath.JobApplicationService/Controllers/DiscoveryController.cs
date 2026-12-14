@@ -9,6 +9,17 @@ namespace LutzPath.JobApplicationService.Controllers;
 [Route("api/jobs/discover")]
 public class DiscoveryController(JobApplicationsDbContext db, Company[] companies) : ControllerBase
 {
+    [HttpGet("details")]
+    public async Task<IActionResult> Details(string board, string id, CancellationToken token)
+    {
+        if (!companies.Any(c => c.BoardKey == board)) return NotFound();
+        var result = await db.Listings.AsNoTracking()
+            .Where(j => j.BoardToken == board && j.Id == id)
+            .Select(j => new { j.Description, j.ClosedUtc })
+            .SingleOrDefaultAsync(token);
+        return result == null ? NotFound() : Ok(result);
+    }
+
     [HttpGet]
     public async Task<IActionResult> Search(CancellationToken token, string q = "", int page = 1,
         string? company = null, string? provider = null, string? location = null,

@@ -1,3 +1,5 @@
+import { showJobs, companyMark } from './job-browser.js';
+
 export async function mountRecommendations(root, user, api, escape, save, limit = 25) {
   if (!user) {
     root.innerHTML = '<p>Create a profile to get job recommendations.</p>';
@@ -18,8 +20,13 @@ export async function mountRecommendations(root, user, api, escape, save, limit 
       root.innerHTML = '<p>No new matches. Try broader preferences or browse <a href="#discover">Discover</a>.</p>';
       return;
     }
+    if (limit === 25) {
+      showJobs(root, matches, api, escape, save);
+      return;
+    }
     root.innerHTML = matches.slice(0, limit).map(({ job, score, reasons }, index) => `
       <div class="discovery-row">
+        ${companyMark(job.company, escape)}
         <div><a href="${escape(job.jobUrl)}" target="_blank" rel="noopener noreferrer">${escape(job.title)}</a>
           <div>${escape(job.company)} · ${escape(job.location || 'Location unspecified')}</div>
           <div><strong>${score}% match</strong> · ${escape(reasons.join(' · '))}</div>

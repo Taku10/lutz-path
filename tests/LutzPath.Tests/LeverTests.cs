@@ -8,6 +8,13 @@ public class LeverTests
     private readonly LeverPosting job = new(Id, "Intern", "https://jobs.lever.co/zoox/" + Id, null);
 
     [Fact]
+    public void IncludesLeverRequirements()
+    {
+        var posting = job with { DescriptionPlain = "Join us", Lists = [new("Skills", "<li>SQL</li>")] };
+        Assert.Equal("Join us\n\nSkills\n\n• SQL", Assert.Single(LeverProvider.Map(zoox, [posting])).Description);
+    }
+
+    [Fact]
     public void ReadsLeverJson()
     {
         var json = """

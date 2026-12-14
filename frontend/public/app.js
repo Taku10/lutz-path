@@ -153,25 +153,28 @@ function render() {
   }
   if (state.view === 'recommended') {
     const user = currentUser();
-    main.innerHTML = pageHeading('Based on your profile', 'Recommended',
+    main.innerHTML = pageHeading('Based on your profile', 'For you',
       'Up to 25 open roles. Each filled preference counts equally. Skills and interests match words in job titles.',
       actionButton('Edit preferences', 'edit-profile', 'edit', true)) +
-      '<section class="panel discovery-results" aria-live="polite"></section>';
+      '<section class="discovery-results"></section>';
     mountRecommendations(main.querySelector('.discovery-results'), user, api, escape, job => openJob(null, false, job));
     return;
   }
   if (state.view === 'discover') {
-    main.innerHTML = pageHeading('Greenhouse · Lever · Ashby', 'Discover', 'Browse employer openings. Save a role to track it in Jobs.', '') +
-      `<section class="panel"><form class="toolbar discovery-filters">
+    main.innerHTML = pageHeading('Job search', 'Discover jobs', 'Select a role to read the posting and save it to Jobs.', '') +
+      `<section><form class="panel job-search">
         <input class="filter-select" type="search" name="keyword" aria-label="Company, role or city" placeholder="Company, role or city">
         <input class="filter-select" name="location" aria-label="Location" placeholder="Location">
+        <label><input type="checkbox" name="remote" value="true"> Remote only</label>
+        <button type="button" class="button filter-toggle" aria-controls="more-options" aria-expanded="false">Filters</button>
+        <button class="button primary">Search</button>
+        <button type="reset" class="clear-search">Clear filters</button>
+        <div id="more-options" hidden>
         <select class="filter-select" name="company" aria-label="Company"><option value="">All companies</option></select>
         <select class="filter-select" name="provider" aria-label="Platform"><option value="">All platforms</option><option>Greenhouse</option><option>Lever</option><option>Ashby</option></select>
         <select class="filter-select" name="level" aria-label="Career level"><option value="">All levels</option><option>Internship</option><option>Entry-level</option></select>
         <select class="filter-select" name="closed" aria-label="Availability"><option value="">Open jobs</option><option value="true">Closed jobs</option></select>
-        <label><input type="checkbox" name="remote" value="true"> Remote only</label>
-        <button class="button primary">Search</button>
-        <button class="button" type="reset">Clear filters</button>
+        </div>
       </form><div class="discovery-results" aria-live="polite"></div></section>`;
     const trackedUrls = new Set(trackedEntries().map(entry => entry.job.jobUrl));
     mountDiscovery(main, api, escape, listing => openJob(null, false, listing), trackedUrls);
@@ -263,6 +266,13 @@ function openJob(id = null, thenApply = false, listing = null) {
     fields.title.value = listing.title;
     fields.location.value = listing.location;
     fields.jobUrl.value = listing.jobUrl;
+    if (listing.description) {
+      const field = fields.description;
+      field.value = listing.description.slice(0, field.maxLength);
+      if (listing.description.length > field.maxLength) {
+        field.insertAdjacentHTML('afterend', '<p class="field-hint">Only the first 10,000 characters fit here. The posting link has the full description.</p>');
+      }
+    }
   }
 }
 

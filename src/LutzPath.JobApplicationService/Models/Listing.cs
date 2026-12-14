@@ -9,6 +9,8 @@ public class Listing
     public required string Title { get; set; }
     public required string Location { get; set; }
     public required string JobUrl { get; set; }
+    [System.Text.Json.Serialization.JsonIgnore]
+    public string? Description { get; set; }
     public string? MatchUrl { get; set; }
     public string? Level { get; set; }
     public bool Remote { get; set; }

@@ -317,3 +317,39 @@ test('tailoring UI handles a simulated AI draft, review and Word export',async({
   await expect(modal.getByRole('link',{name:'Download Word resume'})).toBeVisible();
   expect(edited&&exported).toBe(true);
 });
+
+test('browse postings, preview a save and return to mobile results', async ({page}) => {
+  const job = {id: 1, boardToken: 'sample', company: 'Sample', title: 'Developer',
+    location: 'Chicago', jobUrl: 'https://example.com/open'};
+  const closed = {...job, id: 2, title: 'Designer', jobUrl: 'https://example.com/closed', closedUtc: '2026-01-01'};
+  const description = 'Build tools for <teams> & customers.';
+  await page.route('**/api/jobs/discover?*', route => route.fulfill({
+    json: {items: [job, closed], total: 2, employers: ['Sample']}
+  }));
+  await page.route('**/api/jobs/discover/details?*', route => route.fulfill({json: {description}}));
+  await page.goto('/#discover');
+  await page.locator('.filter-toggle').click();
+  await expect(page.locator('#more-options')).toBeVisible();
+  await expect(page.locator('.posting-text')).toHaveText(description);
+  await page.locator('.save-posting').click();
+  await expect(page.locator('#field-description')).toHaveValue(description);
+  await page.getByRole('button', {name:'Cancel', exact:true}).click();
+  await page.setViewportSize({width: 375, height: 760});
+  await page.locator('.result-item').last().click();
+  await expect(page.locator('.posting h2')).toHaveText('Designer');
+  await expect(page.locator('.save-posting')).toHaveCount(0);
+  await page.locator('.back-results').click();
+  await expect(page.locator('.result-item').last()).toBeFocused();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
+
+  await page.route('**/api/users', route => route.fulfill({
+    json: [{id: userId, firstName: 'Avery', lastName: 'Parker', skills: 'Developer'}]
+  }));
+  await page.route('**/api/jobs/recommendations/*', route => route.fulfill({
+    json: [{job, score: 100, reasons: ['Skills match']}]
+  }));
+  await page.goto('/#recommended');
+  await page.reload();
+  await page.locator('.result-item').first().click();
+  await expect(page.locator('.match-note')).toContainText('Skills match');
+});
