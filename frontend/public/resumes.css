@@ -1,0 +1,11 @@
+.resume-dialog { width: min(850px, calc(100vw - 32px)); max-height: 90vh; border: 1px solid var(--line); border-radius: 16px; padding: 0; }
+.resume-dialog::backdrop { background: #1d241d66; backdrop-filter: blur(3px); }
+.resume-dialog .form-body { display: grid; gap: 18px; }
+.resume-dialog textarea { width: 100%; box-sizing: border-box; line-height: 1.6; padding: 12px; border: 1px solid var(--line); border-radius: 8px; resize: vertical; }
+.resume-notice { padding: 18px; margin-bottom: 24px; background: var(--soft); border-radius: 12px; line-height: 1.6; }
+.resume-items article { border-top: 1px solid var(--line); margin-top: 20px; padding-top: 20px; }
+.resume-items p { line-height: 1.6; white-space: pre-wrap; }
+.resume-document { margin-top: 12px; display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+.resume-text { white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; line-height: 1.6; }
+.resume-confirm { display: flex; align-items: start; gap: 10px; line-height: 1.6; }
+#resume-upload { display: grid; gap: 16px; }

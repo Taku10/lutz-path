@@ -51,7 +51,7 @@ export async function mountDashboard(root, api, escape, applications, admin, use
       <section class="panel"><h2>Application activity</h2>
         <small>By application date · Last 8 weeks</small>
         ${peak ? `<div class="week-chart">${weeks.map(w => `
-          <div><b>${w.count}</b><i style="height:${w.count / peak * 94}px"></i><small>${w.label}</small></div>`).join('')}</div>`
+          <div><b>${w.count}</b><svg aria-hidden="true"><rect width="100%" y="${100 - w.count / peak * 100}%" height="${w.count / peak * 100}%" rx="4"/></svg><small>${w.label}</small></div>`).join('')}</div>`
           : '<p>Add an application date to see your weekly progress.</p><a href="#applications">View applications →</a>'}
       </section>
       <section class="panel"><h2>Coming up</h2>

@@ -46,12 +46,6 @@ const localToUtc = value => value ? new Date(value).toISOString() : null;
 const safeUrl = value => {
   try { const url = new URL(value); return ['http:', 'https:'].includes(url.protocol) ? url.href : null; } catch { return null; }
 };
-const companyAvatar = company => {
-  const palette = [['#eceeff', '#3949bf'], ['#e3f1fd', '#295684'], ['#ffedda', '#8b441c'], ['#f1eafa', '#673f99'], ['#e2f4ec', '#216950']];
-  const index = [...(company || '')].reduce((sum, char) => sum + char.charCodeAt(0), 0) % palette.length;
-  const [background, color] = palette[index];
-  return `<span class="company-avatar" style="background:${background};color:${color}" aria-hidden="true">${escape(initials(company))}</span>`;
-};
 const badge = status => `<span class="status-badge status-${escape(status.toLowerCase())}">${escape(statusLabel(status))}</span>`;
 const actionButton = (label, action, symbol = 'plus', primary = false, extra = '') => `<button class="button${primary ? ' primary' : ''}" data-action="${action}" ${extra}>${icon(symbol)}${escape(label)}</button>`;
 const empty = (symbol, title, message, button = '', compact = false) => `<div class="empty-state${compact ? ' compact' : ''}"><span class="empty-icon">${icon(symbol)}</span><h3>${escape(title)}</h3><p>${escape(message)}</p>${button}</div>`;
@@ -289,7 +283,7 @@ function openApplication(id = null) {
   const fields = (application ? '<p class="form-hint"><strong>' + escape(job?.title || 'Job unavailable') + '</strong><br>' + escape(job?.company || '') + '</p>' : selectField('jobId', 'Opportunity', options, state.jobs.at(-1)?.id)) +
     `<div class="field-row">${selectField('status', 'Application status', statuses.map(status => [status, statusLabel(status)]), application?.status || 'Applied')}${field('dateApplied', 'Applied on', 'date', application ? toDateInput(application.dateApplied) : todayDate(), '', true)}</div>${field('interviewDate', 'Interview date & time', 'datetime-local', toLocalInput(application?.interviewDate), '', true)}<p class="field-hint">Times are entered in your local time and saved automatically in UTC.</p>${textareaField('notes', 'Your notes', application?.notes, 'People, next steps, questions… keep it all here.')}<details class="tracker-details"><summary>Tracking & preparation notes</summary>${field('dateFound','Date found','date',application ? application.dateFound : todayDate(),'',true)}${field('priority','Priority','text',application?.priority,'maxlength="20000" placeholder="e.g. High or High–Medium"',true)}${textareaField('interviewPrepNotes','Interview prep notes',application?.interviewPrepNotes)}${textareaField('resumeTips','Resume tips',application?.resumeTips)}${textareaField('dsaTopicsToKnow','DSA topics to know',application?.dsaTopicsToKnow)}${textareaField('additionalSourceNotes','Additional source notes',application?.additionalSourceNotes)}</details><p class="form-hint">Manage follow-up dates in Reminders after saving this application. Link each reminder to the relevant application.</p>`;
   const footer = application ? `<button type="button" class="icon-button danger delete-action" data-action="delete-application" data-id="${application.id}" aria-label="Delete application">${icon('trash')}</button>` : '';
-  const subheader = job ? `<div class="dialog-subheader">${companyAvatar(job.company)}<span><strong>${escape(job.company)}</strong><small>${escape(job.location || 'Your next opportunity')}</small></span></div>` : '';
+  const subheader = job ? `<div class="dialog-subheader">${companyMark(job.company, escape)}<span><strong>${escape(job.company)}</strong><small>${escape(job.location || 'Your next opportunity')}</small></span></div>` : '';
   showEditor({ type: 'application', id: application?.id }, application ? 'Keep your next step in view' : 'A new opportunity', application ? 'Status, interview details, and everything in between.' : 'A little organization for a big possibility.', fields, application ? 'Save changes' : 'Add application', footer, subheader);
 }
 
@@ -633,7 +627,7 @@ function renderCompanyDirectory() {
     `<section class="panel"><div class="job-toolbar">${searchControl('Search companies…')}<span>${companies.length} companies</span></div>
     ${companies.length ? `<div class="company-directory">${companies.slice((listPage-1)*25,listPage*25).map(c=>{
       const latest = c.entries.map(e=>e.application.dateFound).filter(Boolean).sort().at(-1);
-      return `<button class="company-tile" data-action="company-detail" data-company="${escape(c.key)}">${companyAvatar(c.name)}<span><strong>${escape(c.name)}</strong><small>${c.entries.length} tracked jobs · ${c.entries.filter(e=>e.job.postingAvailability==='Open').length} open</small><small>Latest found: ${foundLabel(latest)}</small></span>${icon('chevron')}</button>`;
+      return `<button class="company-tile" data-action="company-detail" data-company="${escape(c.key)}">${companyMark(c.name, escape)}<span><strong>${escape(c.name)}</strong><small>${c.entries.length} tracked jobs · ${c.entries.filter(e=>e.job.postingAvailability==='Open').length} open</small><small>Latest found: ${foundLabel(latest)}</small></span>${icon('chevron')}</button>`;
     }).join('')}</div>` : empty('briefcase','No companies found','Try another search or save a job.')}
     <div class="panel-bottom pagination"><span>Page ${listPage} of ${pages}</span><div><button class="button small" data-action="list-page" data-id="${listPage-1}" ${listPage===1?'disabled':''}>Previous</button><button class="button small" data-action="list-page" data-id="${listPage+1}" ${listPage===pages?'disabled':''}>Next</button></div></div></section>`;
 }

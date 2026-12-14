@@ -86,7 +86,7 @@ function openProfile(user, profile = null) {
   const node = document.querySelector('#resume-editor');
   node.querySelector('[name=instructions]').maxLength = 20000;
   node.querySelector('[name=font]').closest('label').hidden = true;
-  node.querySelector('[name=font]').closest('label').style.display = 'none';
+  node.querySelector('[name=font]').closest('label').hidden = true;
   node.querySelector('.form-body > p').textContent = 'New drafts retain the fonts and formatting from your master Word file. The page count is a writing target; check page breaks in Word. Use this field for writing preferences; the app controls the AI output structure.';
   if (profile) {
     node.querySelector('h2').textContent = 'Edit tailoring profile';
@@ -127,7 +127,7 @@ async function openDraft(id, user) {
       const paragraphs = JSON.parse(draft.templateParagraphsJson);
       const node = document.querySelector('#resume-editor');
       const content = node.querySelector('[name=content]');
-      const originalField = content.closest('label'); originalField.hidden = true; originalField.style.display = 'none';
+      const originalField = content.closest('label'); originalField.hidden = true;
       const editor = document.createElement('div'); editor.className = 'resume-paragraph-editor';
       const lines = draft.content.split('\n');
       editor.innerHTML = `<p>Word formatting is retained from your master. Edit wording within each paragraph; protected paragraphs stay unchanged. This is a content editor, not a Word layout preview.</p>` + paragraphs.map((p, i) => field(`Paragraph ${p.id}${p.editable ? '' : ' · protected formatting'}`, `<textarea rows="3" data-template-paragraph="${p.id}" ${p.editable ? '' : 'readonly'} required>${esc(lines[i] ?? p.text)}</textarea>${p.editable ? '' : `<small>${esc(p.reason)}</small>`}`)).join('');

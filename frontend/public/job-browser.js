@@ -4,9 +4,7 @@ import { icon } from './icons.js';
 const selections = new Map();
 
 export function companyMark(company, escape) {
-  const colors = { Stripe: '#635bff', Notion: '#222', Discord: '#5865f2', Ramp: '#29664c', Zoox: '#16616b' };
-  const color = Object.hasOwn(colors, company) ? colors[company] : 'var(--action)';
-  return `<span class="company-mark" aria-hidden="true" style="background:${color}">${escape(company.charAt(0).toUpperCase())}</span>`;
+  return `<span class="company-mark" aria-hidden="true" data-company="${escape(company)}">${escape(company.charAt(0).toUpperCase())}</span>`;
 }
 
 export function showJobs(root, rows, api, escape, save, tracked = new Set()) {
