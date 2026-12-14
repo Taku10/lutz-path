@@ -36,12 +36,17 @@ async function submit(page) { await page.locator('#submit-editor').click(); awai
 test('onboarding, job detail, immutable application, notes, and contextual reminder', async ({ page, request }) => {
   await page.goto('/');
   await page.getByText('Create an account').click();
+  await page.getByLabel('Theme', {exact:true}).selectOption('dark');
+  await expect(page.locator('html')).toHaveAttribute('data-theme','dark');
   await page.getByLabel('First name').fill('Avery');
   await page.getByLabel('Last name').fill('Parker');
   await page.getByLabel('Email address').fill('avery@example.com');
   await page.getByLabel('Password').fill(password);
   await page.getByText('Create account', {exact:true}).last().click();
   await page.waitForURL(url => url.pathname === '/');
+  await expect(page.locator('html')).toHaveAttribute('data-theme','dark');
+  await page.getByLabel('Theme', {exact:true}).selectOption('light');
+  await expect(page.locator('html')).toHaveAttribute('data-theme','light');
   await login(request);
   await expect(page.getByRole('heading', { name: 'Jobs', exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Save a job', exact: true }).click();

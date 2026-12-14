@@ -1,3 +1,6 @@
+import { drawLandscape } from './landscape.js';
+drawLandscape(document.querySelector('.landscape'));
+
 const form = document.querySelector('form');
 const toggle = document.querySelector('#toggle');
 const submit = form.querySelector('button');
@@ -6,6 +9,8 @@ let registering = false;
 
 toggle.onclick = () => {
   registering = !registering;
+  document.querySelector('.form-hint').textContent = registering ? 'Use at least 12 characters.' :
+    'Existing profile? Ask your administrator to activate it before signing in.';
   document.querySelector('#names').hidden = !registering;
   form.elements.firstName.required = form.elements.lastName.required = registering;
   form.elements.password.autocomplete = registering ? 'new-password' : 'current-password';
