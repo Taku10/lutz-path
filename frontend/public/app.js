@@ -8,7 +8,7 @@ const statuses = ['NotApplied', 'Saved', 'Applied', 'Assessment', 'Interview', '
 import { mountDiscovery } from './discover.js';
 import { mountRecommendations } from './recommendations.js';
 import { mountDashboard } from './dashboard.js';
-const views = { dashboard: 'Dashboard', jobs: 'Jobs', discover: 'Discover', recommended: 'Recommended', companies: 'Companies', applications: 'Applications', reminders: 'Reminders', resumes: 'Resumes' };
+const views = { dashboard: 'Home', jobs: 'Jobs', discover: 'Discover', recommended: 'For you', companies: 'Companies', applications: 'Applications', reminders: 'Reminders', resumes: 'Resumes' };
 const escape = value => String(value ?? '').replace(/[&<>"']/g, character => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[character]);
 const readPreference = key => { try { return localStorage.getItem(key); } catch { return null; } };
 const savePreference = (key, value) => { try { localStorage.setItem(key, value); } catch { /* The workspace also works without local storage. */ } };
@@ -126,11 +126,11 @@ async function loadWorkspace() {
 
 function renderChrome() {
   const counts = { applications: state.applications.filter(a => !['Saved','NotApplied'].includes(a.status)).length, jobs: new Set(state.applications.map(application => application.jobId)).size, reminders: state.reminders.filter(reminder => !reminder.completed).length };
-  $('#navigation').innerHTML = Object.entries(views).map(([key, label]) => `<a href="#${key}" class="${(state.view === key || state.view === 'company' && key === 'companies') ? 'active' : ''}" ${state.view === key ? 'aria-current="page"' : ''}>${icon(({ companies: 'grid', applications: 'briefcase', jobs: 'bookmark', reminders: 'bell' })[key])}<span>${label}</span>${counts[key] ? `<span class="nav-count">${counts[key]}</span>` : ''}</a>`).join('');
+  $('#navigation').innerHTML = Object.entries(views).map(([key, label]) => `<a href="#${key}" class="${(state.view === key || state.view === 'company' && key === 'companies') ? 'active' : ''}" ${state.view === key ? 'aria-current="page"' : ''}>${icon(({ dashboard: 'home', discover: 'search', recommended: 'spark', resumes: 'document', companies: 'grid', applications: 'briefcase', jobs: 'bookmark', reminders: 'bell' })[key])}<span>${label}</span>${counts[key] ? `<span class="nav-count">${counts[key]}</span>` : ''}</a>`).join('');
   $('#breadcrumb-current').textContent = views[state.view] || (state.view === 'company' ? 'Company jobs' : 'Job details');
   const user = currentUser();
   const fullName = user ? user.firstName + ' ' + user.lastName : 'Your profile';
-  $('#sidebar-name').textContent = fullName;
+  $('#sidebar-avatar').title = 'Edit profile ? ' + fullName;
   $('#sidebar-avatar').textContent = user ? initials(fullName) : 'LP';
   $('#reminders-button').innerHTML = icon('bell') + (state.reminders.some(reminder => !reminder.completed) ? '<span class="notification-dot"></span>' : '');
   const banner = $('#connection-banner');
@@ -247,7 +247,7 @@ function openProfile() {
     field('interests', 'Interests', 'text', user?.interests, 'maxlength="250" placeholder="Software, Data, Design"', true) +
     field('preferredLocations', 'Preferred locations', 'text', user?.preferredLocations, 'maxlength="250" placeholder="Chicago, Remote"', true) +
     selectField('preferredLevel', 'Preferred job type', [['Any','Any level'],['Internship','Internship'],['Entry-level','Entry-level']], user?.preferredLevel || 'Any');
-  showEditor({ type: 'profile', id: user?.id }, user ? 'A little about you' : 'Make yourself at home', user ? 'Keep your profile up to date.' : 'Start with a profile. Your next chapter begins here.', fields + preferences, user ? 'Save changes' : 'Create profile');
+  showEditor({ type: 'profile', id: user?.id }, user ? 'Edit profile' : 'Make yourself at home', user ? 'Manage your details and job preferences.' : 'Start with a profile. Your next chapter begins here.', fields + preferences, user ? 'Save changes' : 'Create profile');
   $('#field-email').readOnly = true;
   $('#editor .form-hint').textContent = 'Profile ID ' + user?.id + ' · Your email is your sign-in address.';
 }
@@ -256,7 +256,7 @@ function openJob(id = null, thenApply = false, listing = null) {
   if (!ensureProfile()) return;
   const job = state.jobs.find(job => job.id === id);
   const fields = `${field('company', 'Company', 'text', job?.company, 'required maxlength="200" placeholder="e.g. Microsoft"')}${field('title', 'Job title', 'text', job?.title, 'required maxlength="200" placeholder="e.g. Graduate software developer"')}<div class="field-row">${field('location', 'Location', 'text', job?.location, 'maxlength="200" placeholder="e.g. Chicago or remote"', true)}${field('datePosted', 'Date posted', 'date', job?.datePosted, '', true)}</div>${field('jobUrl', 'Job posting link', 'url', job?.jobUrl, 'maxlength="2048" placeholder="https://…"', true)}${textareaField('description', 'A few details', job?.description, 'What caught your eye?')}<details class="tracker-details"><summary>Visa information & posting availability</summary>${textareaField('optFriendlyInformation','OPT friendly information',job?.optFriendlyInformation)}${textareaField('h1bVisaInformation','H-1B visa information',job?.h1bVisaInformation)}${textareaField('likelyInterviewProcess','Likely interview process',job?.likelyInterviewProcess)}${textareaField('availabilityCheckNotes','Availability check evidence',job?.availabilityCheckNotes)}${selectField('postingAvailability','Posting availability',[['Unknown','Unknown / recheck'],['Open','Open'],['Closed','Closed']],job?.postingAvailability || 'Unknown')}${field('lastAvailabilityCheck','Last availability check','datetime-local',toLocalInput(job?.lastAvailabilityCheck),'',true)}<p class="field-hint">Keep source qualifications and evidence. Availability is recorded manually.</p></details>${job ? '<p class="form-hint">Changes update this shared job posting for any profiles using it.</p>' : '<p class="form-hint">We’ll add this to your saved jobs so you can come back when you’re ready.</p>'}`;
-  showEditor({ type: 'job', id: job?.id, thenApply }, job ? 'The opportunity, in detail' : 'Save a possibility', job ? 'Keep the details that matter.' : 'A good opportunity deserves a place.', fields, job ? 'Save changes' : thenApply ? 'Save & continue' : 'Save job');
+  showEditor({ type: 'job', id: job?.id, thenApply }, job ? 'Job details' : 'Save job', job ? 'Keep the details that matter.' : 'A good opportunity deserves a place.', fields, job ? 'Save changes' : thenApply ? 'Save & continue' : 'Save job');
   if (listing) {
     const fields = $('#editor-form').elements;
     fields.company.value = listing.company;
@@ -352,7 +352,7 @@ async function saveEditor(event) {
         state.applications.push(application);
         if (config.thenApply) continueApplication = application.id;
       }
-      message = config.id ? 'Job details updated.' : 'A new possibility, saved.';
+      message = config.id ? 'Job details updated.' : 'Job saved.';
     } else if (config.type === 'application') {
       const body = {
         userId: state.userId, jobId: config.id ? state.applications.find(item => item.id === config.id).jobId : Number(value('jobId')), status: value('status'),
@@ -446,7 +446,7 @@ async function toggleReminder(id, button) {
 }
 
 function updateNavigationAccess() {
-  $('#sidebar').inert = matchMedia('(max-width: 760px)').matches && !document.body.classList.contains('nav-open');
+  $('#sidebar').inert = matchMedia('(max-width: 1199px)').matches && !document.body.classList.contains('nav-open');
 }
 
 function closeNavigation() {
@@ -743,8 +743,6 @@ document.addEventListener('keydown', event => {
   }
   if (event.key === 'Escape' && document.body.classList.contains('nav-open')) { closeNavigation(); $('#mobile-menu').focus(); }
 });
-$('#encouragement-icon').innerHTML = icon('spark');
-$('#profile-edit-icon').innerHTML = icon('down');
 $('#refresh-button').innerHTML = icon('refresh');
 $('#mobile-menu').innerHTML = icon('menu');
 const accountEvents = new BroadcastChannel('lutzpath-account');
@@ -757,8 +755,7 @@ $('#logout').onclick = async () => {
     location.replace('/account.html');
   } catch (error) { toast(error.message, true); }
 };
-$('#today-label').textContent = new Intl.DateTimeFormat(undefined, { weekday: 'short', month: 'short', day: 'numeric' }).format(new Date());
-matchMedia('(max-width: 760px)').addEventListener('change', () => { closeNavigation(); updateNavigationAccess(); });
+matchMedia('(max-width: 1199px)').addEventListener('change', () => { closeNavigation(); updateNavigationAccess(); });
 updateNavigationAccess();
 async function start() {
   try {
