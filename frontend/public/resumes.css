@@ -9,3 +9,24 @@
 .resume-text { white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; line-height: 1.6; }
 .resume-confirm { display: flex; align-items: start; gap: 10px; line-height: 1.6; }
 #resume-upload { display: grid; gap: 16px; }
+
+.resume-library { margin-bottom: 20px; align-items: start; }
+#resume-workspace h2 { display: flex; align-items: center; gap: 10px; font-size: 21px; margin-bottom: 10px; }
+#resume-workspace h2 span { font-size: 14px; padding: 4px 10px; border-radius: 20px; background: var(--wash); color: var(--accent); }
+#resume-workspace p { color: var(--muted); line-height: 1.6; font-size: 15px; }
+#resume-workspace .form-error, #resume-upload [role=alert] { color: var(--danger); }
+#resume-workspace article, .resume-dialog { overflow-wrap: anywhere; }
+#resume-upload { padding: 16px; background: var(--soft); border-radius: 14px; }
+#resume-upload input { padding: 0; background: transparent; border: 0; width: 100%; min-width: 0; }
+#resume-upload input::file-selector-button {
+  border: 1px solid var(--line); background: var(--surface); color: var(--ink);
+  border-radius: 9px; padding: 10px; margin-right: 10px; cursor: pointer;
+}
+#resume-upload .field, .resume-dialog .field { min-width: 0; }
+.resume-items small { display: block; color: var(--muted); margin-bottom: 10px; }
+.resume-items .button { margin: 4px 0; }
+.resume-dialog .form-body { grid-template-columns: minmax(0, 1fr); }
+@media (max-width: 580px) {
+  #resume-workspace .button { width: 100%; white-space: normal; }
+  #resume-workspace .detail-grid { grid-template-columns: minmax(0, 1fr); }
+}
