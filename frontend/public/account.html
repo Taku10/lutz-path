@@ -6,6 +6,7 @@
   <title>Sign in · LutzPath</title>
   <script src="/theme.js"></script>
   <link rel="stylesheet" href="/styles.css">
+  <link rel="stylesheet" href="/account.css">
   <script type="module" src="/account.js"></script>
 </head>
 <body class="account-page">
@@ -19,16 +20,18 @@
     </div>
     <section class="panel">
     <h1>Sign in</h1>
+    <p id="account-description">Continue to your saved jobs and applications.</p>
     <form>
-      <div id="names" hidden>
+      <div id="names" class="field-row" hidden>
         <div class="field"><label for="first">First name</label><input id="first" name="firstName" autocomplete="given-name" maxlength="100"></div>
         <div class="field"><label for="last">Last name</label><input id="last" name="lastName" autocomplete="family-name" maxlength="100"></div>
       </div>
       <div class="field"><label for="email">Email address</label><input id="email" name="email" type="email" autocomplete="email" required maxlength="254"></div>
-      <div class="field"><label for="password">Password</label><input id="password" name="password" type="password" required minlength="12" maxlength="128" autocomplete="current-password"></div>
-      <p class="form-hint">Existing profile? Ask your administrator to activate it before signing in.</p>
+      <div class="field"><label for="password">Password</label><input id="password" name="password" type="password" required minlength="12" maxlength="128" aria-describedby="password-hint" autocomplete="current-password"></div>
+      <label class="password-toggle"><input type="checkbox" id="show-password"> Show password</label>
+      <p id="password-hint" class="form-hint">Existing profile? Ask your administrator to activate it before signing in.</p>
       <p role="alert"></p>
-      <button class="button primary">Sign in</button>
+      <button type="submit" class="button primary">Sign in</button>
     </form>
     <button class="button" id="toggle">Create an account</button>
     </section>

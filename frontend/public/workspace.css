@@ -1,0 +1,68 @@
+/* Company directory */
+.company-search { display: flex; align-items: center; padding: 16px 20px; }
+.company-search .search-box { max-width: 520px; }
+.company-search > span { margin-left: auto; font-size: 14px; color: var(--muted); }
+.company-directory {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 310px), 1fr));
+  gap: 16px;
+  margin: 22px 0;
+}
+.company-tile {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  padding: 22px;
+  text-align: left;
+  min-width: 0;
+  cursor: pointer;
+}
+.company-tile:hover { background: var(--wash); border-color: var(--accent); }
+.company-tile > span:nth-child(2) { flex: 1; min-width: 0; }
+.company-tile strong { display: block; font-size: 18px; overflow-wrap: anywhere; }
+.company-tile small { display: block; color: var(--muted); margin-top: 6px; font-size: 14px; }
+.company-tile .icon { color: var(--muted); }
+
+/* Job details */
+.job-overview { display: grid; grid-template-columns: 1.2fr 1fr; gap: 20px; align-items: start; }
+.job-overview > div { min-width: 0; display: grid; gap: 20px; }
+.job-overview .detail-panel h2 { font-size: 20px; }
+.job-overview .detail-item dd { font-size: 15px; line-height: 1.65; }
+.job-overview summary { font-size: 15px; color: var(--accent); }
+.job-overview .detail-reminders { grid-column: 1 / -1; }
+.job-overview .detail-item:last-child { margin-bottom: 0; }
+.job-overview .detail-panel details { margin-top: 20px; }
+.job-overview .status-badge { font-size: 14px; border-radius: 20px; }
+.job-description { max-height: 50vh; overflow-y: auto; padding-right: 10px; }
+@media (max-width: 820px) {
+  .job-overview { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  .company-search { padding: 14px; }
+  .company-search .search-box { max-width: none; }
+  .company-tile { padding: 18px; }
+  .detail-actions .button { flex: 1 1 150px; }
+}
+
+/* Reminders and profile */
+.reminder-list .toolbar { padding: 20px; }
+.reminder-list .tab { min-height: 36px; font-size: 14px; }
+.reminder-list .search-box { height: 44px; background: var(--soft); border-radius: 10px; }
+.reminder-list input { font-size: 15px; }
+.reminder-group-title { display: flex; gap: 10px; align-items: center; font-size: 14px; letter-spacing: 0; text-transform: none; }
+.reminder-group-title span { padding: 3px 8px; border-radius: 12px; background: var(--soft); }
+.reminder-title { color: var(--ink); font-size: 16px; font-weight: 600; overflow-wrap: anywhere; }
+.reminder-subtitle, .reminder-due { font-size: 14px; }
+.reminder-row .check-button { height: 26px; width: 26px; }
+.detail-reminders .reminder-row { margin: 0; }
+.profile-preferences { border-top: 1px solid var(--line); padding-top: 20px; }
+.profile-preferences h3 { margin: 0 0 10px; font-size: 18px; }
+.profile-preferences p { line-height: 1.6; margin: 0; }
+#field-email[readonly] { color: var(--muted); background: var(--soft); }
+@media (max-width: 580px) {
+  .reminder-list .toolbar { padding: 14px; }
+  .reminder-list .tab { font-size: 13px; padding: 6px; flex: 1; }
+  .reminder-list .panel-bottom { flex-wrap: wrap; }
+  .reminder-row { flex-wrap: wrap; gap: 10px; }
+  .reminder-row .reminder-due { width: 100%; order: 4; text-align: left; padding-left: 36px; }
+  .reminder-due small { display: inline; margin-left: 6px; }
+  #editor .field-row { grid-template-columns: minmax(0, 1fr); }
+}

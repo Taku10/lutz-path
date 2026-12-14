@@ -31,7 +31,7 @@ function dialog(title, body, onSubmit, submit = 'Save') {
 
 export function renderResumes() {
   queueMicrotask(() => mount());
-  return `<div class="page-heading"><div><p class="eyebrow">YOUR EXPERIENCE, YOUR WORDS</p><h1>Resumes</h1><p>Keep your master resume, tailor a draft, and save the Word version you send.</p></div></div><div id="resume-workspace" aria-live="polite">Loading resumes…</div>`;
+  return `<div class="page-heading"><div><p class="eyebrow">Your documents</p><h1>Resumes</h1><p class="page-description">Manage your original resume and the versions you send to employers.</p></div></div><div id="resume-workspace" aria-live="polite">Loading resumes…</div>`;
 }
 async function mount() {
   clearTimeout(timer);
@@ -41,14 +41,10 @@ async function mount() {
   try {
     const [data, settings] = await Promise.all([request(userQuery(user)), request('/settings')]);
     if (generation !== version || context.userId() !== user || !root.isConnected) return;
-    root.innerHTML = `${!settings.configured ? '<div class="resume-notice">AI generation is not configured yet. You can upload your master and save tailoring profiles now. See docs/resumes.md for server setup.</div>' : `<div class="resume-notice">AI provider: OpenAI · ${esc(settings.model)}. Generating sends your approved master, job description and instructions to OpenAI.</div>`}
-      <div class="detail-grid"><section class="panel detail-panel"><h2>Master resume</h2><p>Upload a Word file, review the extracted text, then approve it. Uploading again creates a new version.</p><form id="resume-upload">${field('Word document (.docx, up to 2 MB)', '<input name="file" type="file" accept=".docx" required>')}<button class="button primary">Upload master resume</button><p role="alert" hidden></p></form><div class="resume-items">${data.masters.map(m => `<article><strong>${esc(m.fileName)}</strong><p>Version ${m.id} · ${m.approved ? 'Approved' : 'Needs review'} · ${new Date(m.createdAt).toLocaleDateString()}</p>${button(m.approved ? 'View master' : 'Review & approve','master',m.id)} <a class="button" href="/api/resumes/masters/${m.id}/download${userQuery(user)}">Original Word file</a></article>`).join('') || '<p>No master uploaded yet.</p>'}</div></section>
-      <section class="panel detail-panel"><h2>Tailoring profiles</h2><p>Save instructions for the kinds of roles you apply to. Factual accuracy rules always apply.</p>${button('New tailoring profile','profile')}<div class="resume-items">${data.profiles.map(p => `<article><strong>${esc(p.name)}</strong><p>${esc(p.instructions)}</p><small>${p.targetPages} page target · ${esc(p.font)}</small></article>`).join('') || '<p>No profiles yet.</p>'}</div></section></div>
-      <section class="panel detail-panel"><h2>Tailored resumes</h2><p>Start from a job’s “Tailor resume” button. Review every claim before downloading.</p><div class="resume-items">${data.drafts.map(d => `<article><strong>${esc(d.jobTitle)}</strong><p>${esc(d.status)} · ${new Date(d.createdAt).toLocaleString()}</p>${d.error ? `<p class="form-error">${esc(d.error)}</p>` : ''}${button('Open draft','draft',d.id)}${data.documents.filter(doc => doc.draftId === d.id).map(doc => `<div class="resume-document"><a class="button" href="/api/resumes/documents/${doc.id}/download${userQuery(user)}">Word version ${doc.id}</a> ${doc.submitted ? '<span>Marked submitted</span>' : button('Mark submitted','submitted',doc.id)}</div>`).join('')}</article>`).join('') || '<p>Your tailored drafts will appear here.</p>'}</div></section>`;
-    root.querySelectorAll('.detail-grid > section:nth-child(2) .resume-items article').forEach((article, index) => {
-      article.querySelector('small').textContent = `${data.profiles[index].targetPages} page target · original Word formatting`;
-      article.insertAdjacentHTML('beforeend', button('Edit instructions', 'edit-profile', data.profiles[index].id));
-    });
+    root.innerHTML = `${!settings.configured ? '<div class="resume-notice">Draft generation is unavailable. You can still upload a resume and save tailoring profiles.</div>' : `<div class="resume-notice">AI provider: OpenAI · ${esc(settings.model)}. Generating sends your approved master, job description and instructions to OpenAI.</div>`}
+      <div class="detail-grid resume-library"><section class="panel detail-panel"><h2>Master resume <span>${data.masters.length}</span></h2><p>Review and approve the text after uploading. Each upload creates a new version.</p><form id="resume-upload">${field('Word document (.docx, up to 2 MB)', '<input name="file" type="file" accept=".docx" required>')}<button class="button primary">Upload master resume</button><p role="alert" hidden></p></form><div class="resume-items">${data.masters.map(m => `<article><strong>${esc(m.fileName)}</strong><p>Version ${m.id} · ${m.approved ? 'Approved' : 'Needs review'} · ${new Date(m.createdAt).toLocaleDateString()}</p>${button(m.approved ? 'View master' : 'Review & approve','master',m.id)} <a class="button" href="/api/resumes/masters/${m.id}/download${userQuery(user)}">Original Word file</a></article>`).join('') || '<p>No master uploaded yet.</p>'}</div></section>
+      <section class="panel detail-panel"><h2>Tailoring profiles <span>${data.profiles.length}</span></h2><p>Save instructions you can reuse for similar roles.</p>${button('New tailoring profile','profile')}<div class="resume-items">${data.profiles.map(p => `<article><strong>${esc(p.name)}</strong><p>${esc(p.instructions)}</p><small>${p.targetPages} page target · original Word formatting</small>${button('Edit instructions', 'edit-profile', p.id)}</article>`).join('') || '<p>No profiles yet.</p>'}</div></section></div>
+      <section class="panel detail-panel"><h2>Tailored resumes <span>${data.drafts.length}</span></h2><p>Open a role in <a href="#jobs">Jobs</a> and choose Tailor resume. Review each draft before downloading.</p><div class="resume-items">${data.drafts.map(d => `<article><strong>${esc(d.jobTitle)}</strong><p>${esc(d.status)} · ${new Date(d.createdAt).toLocaleString()}</p>${d.error ? `<p class="form-error">${esc(d.error)}</p>` : ''}${button('Open draft','draft',d.id)}${data.documents.filter(doc => doc.draftId === d.id).map(doc => `<div class="resume-document"><a class="button" href="/api/resumes/documents/${doc.id}/download${userQuery(user)}">Word version ${doc.id}</a> ${doc.submitted ? '<span>Marked submitted</span>' : button('Mark submitted','submitted',doc.id)}</div>`).join('')}</article>`).join('') || '<p>Your tailored drafts will appear here.</p>'}</div></section>`;
     root.querySelector('#resume-upload').onsubmit = async event => {
       event.preventDefault(); const form = event.target, submit = form.querySelector('button'), error = form.querySelector('[role=alert]');
       submit.disabled = true; error.hidden = true;
@@ -86,7 +82,7 @@ function openProfile(user, profile = null) {
   const node = document.querySelector('#resume-editor');
   node.querySelector('[name=instructions]').maxLength = 20000;
   node.querySelector('[name=font]').closest('label').hidden = true;
-  node.querySelector('[name=font]').closest('label').style.display = 'none';
+  node.querySelector('[name=font]').closest('label').hidden = true;
   node.querySelector('.form-body > p').textContent = 'New drafts retain the fonts and formatting from your master Word file. The page count is a writing target; check page breaks in Word. Use this field for writing preferences; the app controls the AI output structure.';
   if (profile) {
     node.querySelector('h2').textContent = 'Edit tailoring profile';
@@ -127,7 +123,7 @@ async function openDraft(id, user) {
       const paragraphs = JSON.parse(draft.templateParagraphsJson);
       const node = document.querySelector('#resume-editor');
       const content = node.querySelector('[name=content]');
-      const originalField = content.closest('label'); originalField.hidden = true; originalField.style.display = 'none';
+      const originalField = content.closest('label'); originalField.hidden = true;
       const editor = document.createElement('div'); editor.className = 'resume-paragraph-editor';
       const lines = draft.content.split('\n');
       editor.innerHTML = `<p>Word formatting is retained from your master. Edit wording within each paragraph; protected paragraphs stay unchanged. This is a content editor, not a Word layout preview.</p>` + paragraphs.map((p, i) => field(`Paragraph ${p.id}${p.editable ? '' : ' · protected formatting'}`, `<textarea rows="3" data-template-paragraph="${p.id}" ${p.editable ? '' : 'readonly'} required>${esc(lines[i] ?? p.text)}</textarea>${p.editable ? '' : `<small>${esc(p.reason)}</small>`}`)).join('');

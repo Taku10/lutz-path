@@ -1,0 +1,42 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>LutzPath · Design preview</title>
+<link rel="stylesheet" href="./LutzPath.css">
+<body><header></header><div id="page"></div>
+<script>
+const $=s=>document.querySelector(s), paths={save:'M5 4Q5 2 7 2H17Q19 2 19 4V22L12 17L5 22Z',moon:'M21 14A9 9 0 0 1 10 3A9 9 0 1 0 21 14Z',sun:'M12 1V4M12 20V23M1 12H4M20 12H23M4 4L6 6M18 18L20 20M4 20L6 18M18 6L20 4M17 12A5 5 0 1 1 7 12A5 5 0 1 1 17 12',arrow:'M4 12H20M14 6L20 12L14 18',check:'M4 12L10 18L20 6',circle:'M22 12A10 10 0 1 1 2 12A10 10 0 1 1 22 12'}
+function icon(name,fill=false){return '<svg width="20" height="20" viewBox="0 0 24 24" fill="'+(fill?'currentColor':'none')+'" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="'+paths[name]+'"/></svg>'}
+const art='<svg class="art" viewBox="0 0 480 165"><circle cx="300" cy="82" r="49" fill="var(--sun)"/>'+Array.from({length:23},(_,i)=>'<path d="M0 '+(125+i*3)+' Q100 '+(45+i*6)+' 224 '+(107+i*3)+' T480 '+(47+i*5)+'" stroke="currentColor" stroke-width="1.15" fill="none"/>').join('')+'</svg>'
+const jobs=[
+['Stripe','Software Engineer, New Grad','Chicago, IL','S','Entry-level','Build tools that help businesses accept payments. Work with product engineers on APIs and test changes with real merchants.'],
+['Notion','Product Design Intern','San Francisco, CA','N','Internship','Prototype new ways for teams to organize notes and tasks. Join user interviews and iterate on your designs with a mentor.'],
+['Discord','Backend Engineer','Remote','D','Full-time','Build messaging services and improve reliability for communities around the world.'],
+['Ramp','Data Analyst Intern','New York, NY','R','Internship','Explore spending trends with SQL and turn findings into dashboards for the product team.'],
+['Zoox','Software Engineering Intern','Foster City, CA','Z','Internship','Write simulations and build tools that make it easier to test autonomous vehicles.']]
+let saved=new Set([2]),done=new Set,query='',level='',remote=false,chosen=0
+const view=()=>location.hash.slice(1)||'Home'
+function renderHeader(){
+$('header').innerHTML='<div class="mark"><svg width="35" height="35" viewBox="0 0 36 36"><rect width="36" height="36" rx="11" fill="#4355d9"/><path d="M11 9V22Q11 26 15 26H26M11 22L25 10M19 10H25V16" fill="none" stroke="white" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>LutzPath</div><nav>'+['Home','Discover','Saved'].map(s=>'<button class="'+(view()==s?'active':'')+'" onclick="location.hash=this.dataset.page" data-page="'+s+'">'+s+(s=='Saved'?' ('+saved.size+')':'')+'</button>').join('')+'</nav><div class="identity"><button aria-label="Toggle theme" onclick="document.body.classList.toggle(\'dark\');renderHeader()">'+icon(document.body.classList.contains('dark')?'sun':'moon')+'</button><button onclick="location.hash=\'Login\'">Sign-in preview</button><span class="avatar">TM</span></div>'
+}
+function logo(j){return '<span class="logo" data-company="'+j[0]+'">'+j[3]+'</span>'}
+function row(i){const j=jobs[i];return '<div class="job '+(view()=='Discover'&&chosen==i?'chosen':'')+'"><button onclick="pick('+i+')">'+logo(j)+'<span><h3>'+j[1]+'</h3><small>'+j[0]+' · '+j[2]+'</small></span></button>'+(view()=='Home'?'<span class="pill">'+j[4]+'</span>':'')+'<button aria-label="Save '+j[0]+'" aria-pressed="'+saved.has(i)+'" class="save accent" onclick="save('+i+')">'+icon('save',saved.has(i))+'</button></div>'}
+function save(i){saved.has(i)?saved.delete(i):saved.add(i);renderHeader();if(view()=='Discover')results();else render()}
+function pick(i){chosen=i;if(view()!='Discover'){query=level='';remote=false;location.hash='Discover'}else{results();if(innerWidth<881)$('.detail').scrollIntoView()}}
+function home(){
+const events=[['14','Interview with Stripe','10:30 AM · Engineering team'],['16','Follow up with Ramp','2:00 PM · Data Analyst Intern']]
+return '<div class="hero"><small>Sunday, December 13</small><h1>Good morning, Takunda.</h1><p>'+(done.size==2?'You’re all caught up.':(2-done.size)+(done.size?' task':' tasks')+' on your schedule this week.')+'</p>'+art+'</div><section class="stats">'+['Applications','Interviews','Offers','Saved jobs'].map((s,i)=>'<div class="stat"><span class="muted">'+s+'</span><div class="row"><b>'+[24,5,2,saved.size][i]+'</b><svg width="75" height="30"><path d="'+['M0 27L13 21L26 24L38 10L52 15L73 3','M0 27H18L30 15H48L60 6H74','M0 25H24L35 15H57L68 5H74','M0 24L14 17L26 22L48 8L61 11L74 6'][i]+'" stroke="'+['var(--blue)','var(--green)','#ca7c35','var(--blue)'][i]+'" stroke-width="2" fill="none"/></svg></div></div>').join('')+'</section><div class="grid"><section class="paper"><div class="row"><h2>Application activity</h2><small>Last 8 weeks</small></div><div class="chart">'+[1,3,2,4,1,5,2,6].map(n=>'<div class="bar" data-count="'+n+'"><span>'+n+'</span></div>').join('')+'</div><div class="row"><small>Oct 19</small><small>Dec 13</small></div></section><section class="paper"><div class="row"><h2>Coming up</h2><span class="pill">'+(2-done.size)+' left</span></div>'+events.map(([d,t,time],i)=>'<div class="event"><span class="date">Dec<b>'+d+'</b></span><div class="'+(done.has(i)?'done':'')+'"><b>'+t+'</b><br><small>'+time+'</small></div><button aria-label="Complete '+t+'" aria-pressed="'+done.has(i)+'" onclick="toggle('+i+')">'+icon(done.has(i)?'check':'circle')+'</button></div>').join('')+'</section></div><div class="row"><h2>Picked for you</h2><button class="accent" onclick="location.hash=\'Discover\'">View all '+icon('arrow')+'</button></div>'+[0,1,2].map(row).join('')
+}
+function toggle(i){done.has(i)?done.delete(i):done.add(i);render()}
+function results(){
+const ids=jobs.map((j,i)=>i).filter(i=>jobs[i].slice(0,3).join(' ').toLowerCase().includes(query.toLowerCase())&&(!level||jobs[i][4]==level)&&(!remote||jobs[i][2]=='Remote'))
+if(!ids.includes(chosen))chosen=ids[0]??0
+const j=jobs[chosen]
+$('#results').innerHTML=ids.length?'<div><div class="muted">'+ids.length+(ids.length===1?' opportunity':' opportunities')+'</div>'+ids.map(row).join('')+'</div><section class="paper detail">'+logo(j)+'<h2>'+j[1]+'</h2><p>'+j[0]+' · '+j[2]+'</p><button class="primary" onclick="save(chosen)">'+icon('save',saved.has(chosen))+(saved.has(chosen)?'Saved · Remove':'Save job')+'</button><h3>About the role</h3><p>'+j[5]+'</p><h3>What matches</h3><p>'+j[4]+' · '+j[2]+'</p></section>':'<p>No matches. Try clearing your filters.</p>'
+}
+function render(){
+renderHeader()
+const v=view()
+let content=v=='Login'?'<div class="auth"><div class="hero"><h1>Your job search,<br>in one place.</h1><p>Find roles, keep track of applications and plan your next interview.</p>'+art+'</div><div class="paper"><h2>Welcome back</h2><label>Email address</label><input readonly value="takunda@example.com"><label>Password</label><input readonly value="••••••••••••"><button class="primary" onclick="location.hash=\'Home\'">Preview dashboard '+icon('arrow')+'</button><small>Demo account · No password needed</small></div></div>':v=='Discover'?'<h1>Discover jobs</h1><div class="tools"><input id="search" aria-label="Search jobs" placeholder="Search roles, companies or cities" oninput="query=this.value;results()"><select aria-label="Job type" onchange="level=this.value;results()"><option value="">All job types</option><option>Entry-level</option><option>Internship</option><option>Full-time</option></select><label><input id="remote" type="checkbox" onchange="remote=this.checked;results()"> Remote only</label><button class="outline" onclick="level=query=\'\';remote=false;render()">Clear</button></div><div id="results" class="split"></div>':v=='Saved'?'<h1>Saved jobs</h1>'+([...saved].map(row).join('')||'<p>Save roles in <button class="accent" onclick="location.hash=\'Discover\'">Discover</button> to see them here.</p>'):home()
+$('#page').innerHTML='<main>'+content+'<footer>LutzPath design preview · Sample data · Changes reset on reload</footer></main>'
+if(v=='Discover'){$('#search').value=query;$('select').value=level;$('#remote').checked=remote;results()}
+}
+window.onhashchange=render;render()
+</script></body></html>

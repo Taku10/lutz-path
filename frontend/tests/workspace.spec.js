@@ -35,13 +35,20 @@ async function submit(page) { await page.locator('#submit-editor').click(); awai
 
 test('onboarding, job detail, immutable application, notes, and contextual reminder', async ({ page, request }) => {
   await page.goto('/');
+  await page.getByLabel('Show password').check();
+  await expect(page.locator('#password')).toHaveAttribute('type', 'text');
+  await page.setViewportSize({width:375, height:820});
   await page.getByText('Create an account').click();
+  await expect(page.locator('#password')).toHaveAttribute('type', 'password');
+  await expect(page.getByLabel('Show password')).not.toBeChecked();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await page.setViewportSize({width:1440, height:1000});
   await page.getByLabel('Theme', {exact:true}).selectOption('dark');
   await expect(page.locator('html')).toHaveAttribute('data-theme','dark');
   await page.getByLabel('First name').fill('Avery');
   await page.getByLabel('Last name').fill('Parker');
   await page.getByLabel('Email address').fill('avery@example.com');
-  await page.getByLabel('Password').fill(password);
+  await page.getByLabel('Password', {exact:true}).fill(password);
   await page.getByText('Create account', {exact:true}).last().click();
   await page.waitForURL(url => url.pathname === '/');
   await expect(page.locator('html')).toHaveAttribute('data-theme','dark');
@@ -343,6 +350,21 @@ test('tailoring UI handles a simulated AI draft, review and Word export',async({
   await modal.getByRole('button',{name:'Save & export Word',exact:true}).click();
   await expect(modal.getByRole('link',{name:'Download Word resume'})).toBeVisible();
   expect(edited&&exported).toBe(true);
+});
+
+test('workspace pages fit a phone and profile preferences remain editable', async ({page}) => {
+  await page.setViewportSize({width: 360, height: 800});
+  for (const view of ['companies', 'reminders', 'resumes']) {
+    await page.goto('/#' + view);
+    await expect(page.locator('h1')).toHaveText(view, {ignoreCase:true});
+    if (view === 'resumes') await expect(page.locator('#resume-upload')).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    await page.screenshot({path: '../.artifacts/ui/' + view + '-phone.png', animations:'disabled'});
+  }
+  await page.locator('#sidebar-avatar').click();
+  await expect(page.locator('#field-email')).not.toBeEditable();
+  await expect(page.locator('#field-skills')).toBeEditable();
+  await page.keyboard.press('Escape');
 });
 
 test('browse postings, preview a save and return to mobile results', async ({page}) => {

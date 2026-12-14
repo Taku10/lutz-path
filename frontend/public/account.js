@@ -3,7 +3,11 @@ drawLandscape(document.querySelector('.landscape'));
 
 const form = document.querySelector('form');
 const toggle = document.querySelector('#toggle');
-const submit = form.querySelector('button');
+const submit = form.querySelector('[type=submit]');
+const showPassword = document.querySelector('#show-password');
+showPassword.onchange = () => {
+  form.elements.password.type = showPassword.checked ? 'text' : 'password';
+};
 const message = form.querySelector('[role=alert]');
 let registering = false;
 
@@ -15,9 +19,16 @@ toggle.onclick = () => {
   form.elements.firstName.required = form.elements.lastName.required = registering;
   form.elements.password.autocomplete = registering ? 'new-password' : 'current-password';
   form.elements.password.value = '';
+  showPassword.checked = false;
+  form.elements.password.type = 'password';
+  document.querySelector('#account-description').textContent = registering
+    ? 'Set up a workspace for your job search.'
+    : 'Continue to your saved jobs and applications.';
   document.querySelector('h1').textContent = submit.textContent = registering ? 'Create account' : 'Sign in';
   toggle.textContent = registering ? 'Back to sign in' : 'Create an account';
+  document.title = submit.textContent + ' | LutzPath';
   message.textContent = '';
+  (registering ? form.elements.firstName : form.elements.email).focus();
 };
 
 form.onsubmit = async event => {
