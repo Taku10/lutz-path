@@ -61,7 +61,10 @@ export function showJobs(root, rows, api, escape, save, tracked = new Set()) {
       panel.scrollIntoView({block:'start'});
     }
     const saveButton = panel.querySelector('.save-posting');
-    if (saveButton) saveButton.onclick = () => save(job);
+    if (saveButton) {
+      saveButton.disabled = true;
+      saveButton.onclick = () => save(job);
+    }
 
     // A new selection replaces this element, so earlier responses cannot overwrite it.
     const body = panel.querySelector('.posting-text');
@@ -75,6 +78,8 @@ export function showJobs(root, rows, api, escape, save, tracked = new Set()) {
       }
     } catch {
       body.textContent = 'Description unavailable. You can still view the posting on the employer site.';
+    } finally {
+      if (saveButton) saveButton.disabled = false;
     }
   }
   select(selected, false);

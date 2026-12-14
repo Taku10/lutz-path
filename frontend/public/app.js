@@ -153,10 +153,10 @@ function render() {
   }
   if (state.view === 'recommended') {
     const user = currentUser();
-    main.innerHTML = pageHeading('Based on your profile', 'Recommended',
+    main.innerHTML = pageHeading('Based on your profile', 'For you',
       'Up to 25 open roles. Each filled preference counts equally. Skills and interests match words in job titles.',
       actionButton('Edit preferences', 'edit-profile', 'edit', true)) +
-      '<section class="panel discovery-results" aria-live="polite"></section>';
+      '<section class="discovery-results"></section>';
     mountRecommendations(main.querySelector('.discovery-results'), user, api, escape, job => openJob(null, false, job));
     return;
   }
@@ -266,7 +266,13 @@ function openJob(id = null, thenApply = false, listing = null) {
     fields.title.value = listing.title;
     fields.location.value = listing.location;
     fields.jobUrl.value = listing.jobUrl;
-    if (listing.description) fields.description.value = listing.description.slice(0, 10000);
+    if (listing.description) {
+      const field = fields.description;
+      field.value = listing.description.slice(0, field.maxLength);
+      if (listing.description.length > field.maxLength) {
+        field.insertAdjacentHTML('afterend', '<p class="field-hint">Only the first 10,000 characters fit here. The posting link has the full description.</p>');
+      }
+    }
   }
 }
 

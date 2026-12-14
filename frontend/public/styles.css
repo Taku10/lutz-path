@@ -523,6 +523,11 @@ dialog::backdrop { background: #1a2a2540; backdrop-filter: blur(3px); animation:
 }
 .discovery-row a { color: var(--accent); font-weight: 600; }
 .discovery-row button { flex-shrink: 0; }
+.discovery-row > div { flex: 1; overflow-wrap: anywhere; }
+@media (max-width: 580px) {
+  .discovery-row { flex-wrap: wrap; padding: 1rem 0; gap: 10px; }
+  .discovery-row button { width: 100%; }
+}
 .discovery-results > p { padding: 1rem; }
 .discovery-filters.toolbar {
   display: grid;
