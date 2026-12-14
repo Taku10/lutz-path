@@ -1,3 +1,4 @@
+import { companyMark } from './job-browser.js';
 import { icon } from './icons.js';
 import { configureResumes, renderResumes, openTailoring } from './resumes.js';
 
@@ -497,6 +498,7 @@ function restoreList(route) {
   if (!snapshot) { try { snapshot = JSON.parse(sessionStorage.getItem('lutzpath.list.' + state.userId + '.' + route)); } catch {} }
   state.query = snapshot?.query || '';
   state.status = snapshot?.status || '';
+  if (route === 'applications' && !isSubmitted(state.status)) state.status = '';
   Object.assign(trackerFilters, { priority: '', availability: '', city: '' }, snapshot?.filters || {});
   listPage = snapshot?.page || 1;
   listSort = snapshot?.sort || 'newest';
@@ -537,7 +539,8 @@ function filterEntries(entries) {
     (!trackerFilters.priority || application.priority === trackerFilters.priority) &&
     (!trackerFilters.city || job.location === trackerFilters.city)
   ).sort((a,b) => {
-    const left = a.application.dateFound, right = b.application.dateFound;
+    const date = state.view === 'applications' ? 'dateApplied' : 'dateFound';
+    const left = a.application[date], right = b.application[date];
     if (!left && right) return 1;
     if (left && !right) return -1;
     const dates = (left || '').localeCompare(right || '');
@@ -545,30 +548,76 @@ function filterEntries(entries) {
   });
 }
 function workspaceFilters(entries) {
+  const submitted = state.view === 'applications';
+  const choices = submitted ? statuses.filter(isSubmitted) : statuses;
+  const sortOptions = submitted
+    ? [['newest','Latest application first'],['oldest','Earliest application first']]
+    : [['newest','Newest found first'],['oldest','Oldest found first']];
   const advanced = [['priority','Priority',entries.map(e=>e.application.priority)],['city','Location',entries.map(e=>e.job.location)]];
   return `<div class="job-toolbar">${searchControl('Search jobs or companies…')}
-    ${selectControl('status-filter','Filter by status',[['','All statuses'],...statuses.map(s=>[s,statusLabel(s)])],state.status)}
+    ${selectControl('status-filter','Filter by status',[['','All statuses'],...choices.map(s=>[s,statusLabel(s)])],state.status)}
     <label class="list-control"><span>Availability</span><select class="filter-select" data-tracker-filter="availability" aria-label="Filter by availability">${[['','All availability'],['Open','Open'],['Closed','Closed'],['Unknown','Unknown']].map(([v,l])=>`<option value="${v}" ${trackerFilters.availability===v?'selected':''}>${l}</option>`).join('')}</select></label>
-    ${selectControl('job-sort','Sort jobs',[['newest','Newest found first'],['oldest','Oldest found first']],listSort)}
+    ${selectControl('job-sort',submitted ? 'Sort applications' : 'Sort jobs',sortOptions,listSort)}
     </div><details class="more-filters"><summary>More filters${trackerFilters.priority || trackerFilters.city ? ' · active' : ''}</summary><div class="tracker-filters">${advanced.map(([key,label,values])=>`<label>${label}<select class="filter-select" data-tracker-filter="${key}" aria-label="Filter by ${label.toLowerCase()}"><option value="">All</option>${[...new Set(values.filter(Boolean))].sort().map(value=>`<option value="${escape(value)}" ${trackerFilters[key]===value?'selected':''}>${escape(value)}</option>`).join('')}</select></label>`).join('')}</div></details>`;
 }
+function trackerRow({job, application}, submitted) {
+  const availability = job.postingAvailability || 'Unknown';
+  const applied = application.dateApplied ? formatDate(application.dateApplied, {year:'numeric'}) : 'Not recorded';
+  const interview = application.interviewDate
+    ? formatDate(application.interviewDate, {year:'numeric'}) + ' at ' + formatTime(application.interviewDate)
+    : 'None scheduled';
+  return `<tr data-job-id="${job.id}">
+    <td><div class="tracker-role">
+      ${companyMark(job.company.trim(), escape)}
+      <div>
+        <button class="role-name" data-action="job-detail" data-id="${job.id}">${escape(job.title)}</button>
+        <button class="company-link" data-action="company-detail" data-company="${escape(companyKey(job.company))}">${escape(job.company)}</button>
+      </div>
+    </div></td>
+    <td class="tracker-location">${escape(job.location || 'Location unspecified')}</td>
+    ${submitted ? `<td data-label="Applied">${applied}</td><td data-label="Interview">${interview}</td>`
+      : `<td data-label="Found">${foundLabel(application.dateFound)}</td>
+         <td><span class="availability availability-${escape(availability.toLowerCase())}">${escape(availability)}</span></td>`}
+    <td>${badge(application.status)}</td>
+  </tr>`;
+}
+
 function workspaceTable(entries) {
+  const submitted = state.view === 'applications';
   const filtered = filterEntries(entries);
-  const pages = Math.max(1, Math.ceil(filtered.length / 25));
+  if (!filtered.length) {
+    if (entries.length) return empty('briefcase', 'No matches', 'Try another search or clear your filters.', actionButton('Clear filters','clear-filters'));
+    if (submitted) return empty('briefcase', 'No applications yet', 'Add an application or update a saved job once you apply.', actionButton('Add your first application','new-application'));
+    return empty('briefcase', 'No jobs here yet', 'Save a job to start your list.', actionButton('Add your first job','new-job'));
+  }
+  const pages = Math.ceil(filtered.length / 25);
   listPage = Math.min(pages, Math.max(1, listPage));
-  const visible = filtered.slice((listPage-1)*25,listPage*25);
-  return (visible.length ? `<div class="table-wrap"><table class="applications-table job-list"><thead><tr><th scope="col">Job</th><th scope="col">Location</th><th scope="col">Found</th><th scope="col">Availability</th><th scope="col">My status</th></tr></thead><tbody>${visible.map(({job,application})=>`<tr data-job-id="${job.id}"><td><button class="role-name" data-action="job-detail" data-id="${job.id}">${escape(job.title)}</button><button class="company-link" data-action="company-detail" data-company="${escape(companyKey(job.company))}">${escape(job.company)}</button></td><td class="tracker-location">${escape(job.location || 'Not specified')}</td><td>${foundLabel(application.dateFound)}</td><td><span class="availability availability-${escape((job.postingAvailability || 'Unknown').toLowerCase())}">${escape(job.postingAvailability || 'Unknown')}</span></td><td>${badge(application.status)}</td></tr>`).join('')}</tbody></table></div>` :
-    empty('briefcase', entries.length ? 'No matching jobs' : 'No jobs here yet', entries.length ? 'Try another search or clear your filters.' : 'Save a job to start your list.', entries.length ? actionButton('Clear filters','clear-filters') : actionButton('Add your first job','new-job'))) +
-    `<div class="panel-bottom pagination"><span>${filtered.length ? (listPage-1)*25+1 : 0}–${Math.min(listPage*25,filtered.length)} of ${filtered.length} jobs</span><div><button class="button small" data-action="list-page" data-id="${listPage-1}" ${listPage===1?'disabled':''}>Previous</button><span>Page ${listPage} of ${pages}</span><button class="button small" data-action="list-page" data-id="${listPage+1}" ${listPage===pages?'disabled':''}>Next</button></div></div>`;
+  const start = (listPage - 1) * 25;
+  const visible = filtered.slice(start, start + 25);
+  const columns = ['Job', 'Location', submitted ? 'Applied' : 'Found', submitted ? 'Interview' : 'Availability', 'My status'];
+  const noun = submitted ? 'application' : 'job';
+  return `<div class="table-wrap"><table class="applications-table job-list">
+    <thead><tr>${columns.map(label => `<th scope="col">${label}</th>`).join('')}</tr></thead>
+    <tbody>${visible.map(entry => trackerRow(entry, submitted)).join('')}</tbody>
+  </table></div>
+  <div class="panel-bottom pagination">
+    <span>${start + 1}\u2013${start + visible.length} of ${filtered.length} ${noun}${filtered.length === 1 ? '' : 's'}</span>
+    <div>
+      <button class="button small" data-action="list-page" data-id="${listPage-1}" ${listPage===1?'disabled':''}>Previous</button>
+      <span>Page ${listPage} of ${pages}</span>
+      <button class="button small" data-action="list-page" data-id="${listPage+1}" ${listPage===pages?'disabled':''}>Next</button>
+    </div>
+  </div>`;
 }
 function renderWorkspaceJobs() {
   const entries = trackedEntries();
-  return pageHeading('Your workspace','Jobs','Every tracked opportunity, ordered by the date you found it.',(admin ? actionButton('Preview Google Sheet','preview-sheet','refresh') : '') + actionButton('Save a job','new-job','plus',true)) + sheetSyncPanel() +
+  return pageHeading('Your workspace','Jobs','Track saved roles, check availability and update your progress.',(admin ? actionButton('Preview Google Sheet','preview-sheet','refresh') : '') + actionButton('Save a job','new-job','plus',true)) + sheetSyncPanel() +
     `<section class="panel">${workspaceFilters(entries)}${workspaceTable(entries)}</section>`;
 }
+const isSubmitted = status => !['Saved','NotApplied'].includes(status);
 function renderSubmittedApplications() {
-  const entries = trackedEntries().filter(({application})=>!['Saved','NotApplied'].includes(application.status));
-  return pageHeading('Your progress','Applications','Submitted applications, interviews, and outcomes.',actionButton('Add application','new-application','plus',true)) +
+  const entries = trackedEntries().filter(({application})=>isSubmitted(application.status));
+  return pageHeading('Your progress','Applications','Keep track of when you applied and when you interview.',actionButton('Add application','new-application','plus',true)) +
     `<section class="panel">${workspaceFilters(entries)}${workspaceTable(entries)}</section>`;
 }
 function renderCompanyDirectory() {

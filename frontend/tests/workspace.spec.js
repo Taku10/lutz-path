@@ -155,9 +155,34 @@ test('API rejects moving a job or owner and leaves notes and reminder links inta
   expect(reminders[0].applicationId).toBe(applicationId);
 });
 
+test('applications show submission dates and interviews on desktop and mobile', async ({page}) => {
+  await page.route('**/api/applications/user/*', async route => {
+    const response = await route.fetch();
+    const apps = await response.json();
+    const submitted = apps.filter(app => app.status === 'Applied');
+    submitted[0].dateApplied = '2030-03-01T12:00:00Z';
+    submitted[1].dateApplied = '2030-03-02T12:00:00Z';
+    submitted[1].interviewDate = '2030-03-05T12:00:00Z';
+    await route.fulfill({json: apps});
+  });
+  await page.goto('/#applications');
+  const first = page.locator('.job-list tbody tr').first();
+  await expect(first.locator('[data-label="Interview"]')).toContainText('Mar 5');
+  await expect(page.locator('#status-filter option[value="Saved"]')).toHaveCount(0);
+  await page.screenshot({path:'../.artifacts/ui/applications.png', animations:'disabled'});
+  await page.setViewportSize({width: 360, height: 800});
+  await expect(first.locator('[data-label="Applied"]')).toContainText('Mar 2');
+  expect(await page.locator('.table-wrap').evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+  await page.screenshot({path:'../.artifacts/ui/applications-phone.png', animations:'disabled'});
+  await page.locator('#job-sort').selectOption('oldest');
+  await expect(first.locator('[data-label="Applied"]')).toContainText('Oct 25, 2026');
+  await page.locator('#status-filter').selectOption('Applied');
+  await expect(first.locator('[data-label="Applied"]')).toContainText('Mar 1');
+});
+
 test('failed writes retain input; applications exclude unsubmitted jobs; profile isolation',async({page})=>{
   await page.goto('/#applications');
-  await expect(page.getByText('1–15 of 15 jobs',{exact:true})).toBeVisible();
+  await expect(page.getByText('1–15 of 15 applications',{exact:true})).toBeVisible();
   await page.getByRole('button',{name:'Graduate Software Engineer',exact:true}).click();
   await page.getByRole('button',{name:'Update application',exact:true}).click();
   await page.locator('#editor').getByLabel('Your notes').fill('Preserve this unsaved text');
@@ -192,6 +217,8 @@ test('mobile browsing, contained table scrolling, dialog keyboard and reminder c
   await page.goto('/#jobs');
   await expect(rowButtons(page)).toHaveCount(25);
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();
+  expect(await page.locator('.table-wrap').evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+  await page.screenshot({path:'../.artifacts/ui/jobs-phone.png', animations:'disabled'});
   await rowButtons(page).first().click();
   await page.getByRole('button',{name:'Update application',exact:true}).click();
   await expect(page.locator('#editor').getByLabel('Opportunity',{exact:true})).toHaveCount(0);
