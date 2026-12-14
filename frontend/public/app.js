@@ -46,7 +46,7 @@ const safeUrl = value => {
   try { const url = new URL(value); return ['http:', 'https:'].includes(url.protocol) ? url.href : null; } catch { return null; }
 };
 const companyAvatar = company => {
-  const palette = [['#eef2e8', '#788a61'], ['#eef2f8', '#7f92ad'], ['#f7eee7', '#b39173'], ['#f1edf7', '#9d8bb1'], ['#edf4ef', '#7f9d88']];
+  const palette = [['#eceeff', '#3949bf'], ['#e3f1fd', '#295684'], ['#ffedda', '#8b441c'], ['#f1eafa', '#673f99'], ['#e2f4ec', '#216950']];
   const index = [...(company || '')].reduce((sum, char) => sum + char.charCodeAt(0), 0) % palette.length;
   const [background, color] = palette[index];
   return `<span class="company-avatar" style="background:${background};color:${color}" aria-hidden="true">${escape(initials(company))}</span>`;
