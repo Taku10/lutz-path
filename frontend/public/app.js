@@ -146,9 +146,9 @@ function render() {
   main.setAttribute('aria-busy', String(state.loading));
   if (state.loading) return;
   if (state.view === 'dashboard') {
-    main.innerHTML = pageHeading('Overview', 'Dashboard', 'Your applications and the shared job catalog.', '') +
-      '<div id="dashboard"></div>';
-    mountDashboard($('#dashboard'), api, escape, state.applications, admin);
+    main.innerHTML = '<div id="dashboard"></div>';
+    mountDashboard($('#dashboard'), api, escape, state.applications, admin, currentUser(), state.reminders);
+    mountRecommendations($('#home-matches'), currentUser(), api, escape, job => openJob(null, false, job), 3);
     return;
   }
   if (state.view === 'recommended') {

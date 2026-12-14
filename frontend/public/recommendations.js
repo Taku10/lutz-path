@@ -1,4 +1,4 @@
-export async function mountRecommendations(root, user, api, escape, save) {
+export async function mountRecommendations(root, user, api, escape, save, limit = 25) {
   if (!user) {
     root.innerHTML = '<p>Create a profile to get job recommendations.</p>';
     return;
@@ -18,7 +18,7 @@ export async function mountRecommendations(root, user, api, escape, save) {
       root.innerHTML = '<p>No new matches. Try broader preferences or browse <a href="#discover">Discover</a>.</p>';
       return;
     }
-    root.innerHTML = matches.map(({ job, score, reasons }, index) => `
+    root.innerHTML = matches.slice(0, limit).map(({ job, score, reasons }, index) => `
       <div class="discovery-row">
         <div><a href="${escape(job.jobUrl)}" target="_blank" rel="noopener noreferrer">${escape(job.title)}</a>
           <div>${escape(job.company)} · ${escape(job.location || 'Location unspecified')}</div>
