@@ -10,8 +10,14 @@
 </head>
 <body class="account-page">
   <select class="theme-choice" aria-label="Theme"><option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option></select>
-  <main class="panel">
-    <div class="eyebrow">LutzPath</div>
+  <main class="account-layout">
+    <div class="account-intro">
+      <div class="brand"><img src="/favicon.svg" width="36" height="36" alt="">LutzPath</div>
+      <p class="account-title">Your job search,<br>in one place.</p>
+      <p>Find roles, track applications and plan your next interview.</p>
+      <svg class="landscape" aria-hidden="true" viewBox="0 0 480 165"><circle cx="300" cy="82" r="49" fill="#ffbc78"/></svg>
+    </div>
+    <section class="panel">
     <h1>Sign in</h1>
     <form>
       <div id="names" hidden>
@@ -20,11 +26,12 @@
       </div>
       <div class="field"><label for="email">Email address</label><input id="email" name="email" type="email" autocomplete="email" required maxlength="254"></div>
       <div class="field"><label for="password">Password</label><input id="password" name="password" type="password" required minlength="12" maxlength="128" autocomplete="current-password"></div>
-      <p class="form-hint">Use at least 12 characters. Existing profiles need activation by the local administrator.</p>
+      <p class="form-hint">Existing profile? Ask your administrator to activate it before signing in.</p>
       <p role="alert"></p>
       <button class="button primary">Sign in</button>
     </form>
     <button class="button" id="toggle">Create an account</button>
+    </section>
   </main>
 </body>
 </html>
