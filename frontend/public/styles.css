@@ -163,7 +163,8 @@ h2 { margin: 0; font-size: 13px; font-weight: 600; letter-spacing: -.15px; }
 .time-label { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; color: var(--muted); }
 .time-label .icon { width: 10px; height: 10px; }
 .overdue { color: var(--line) !important; }
-.next-step { padding: 23px; background: var(--soft); border: 1px solid var(--line); border-radius: var(--radius); position: relative; overflow: hidden; }
+button.next-step { padding: 6px 8px; background: transparent; border: 0; border-radius: 8px; }
+button.next-step:hover { background: var(--wash); }
 .next-step .icon { color: var(--muted); margin-bottom: 13px; }
 .next-step h2 { font-size: 14px; color: var(--muted); line-height: 1.5; max-width: 185px; }
 .next-step p { font-size: 12px; color: var(--muted); line-height: 1.8; margin: 8px 0 15px; max-width: 190px; }
@@ -719,3 +720,9 @@ input, select, textarea, dialog { color: var(--ink); }
 .company-mark[data-company="Discord"] { background: #5865f2; }
 .company-mark[data-company="Ramp"] { background: #29664c; }
 .company-mark[data-company="Zoox"] { background: #16616b; }
+
+@media (max-width: 420px) {
+  .job-toolbar { grid-template-columns: minmax(0, 1fr); }
+  .job-toolbar .list-control { flex-direction: row; align-items: center; }
+  .job-toolbar .list-control select { width: 62%; margin-left: auto; }
+}
