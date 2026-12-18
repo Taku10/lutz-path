@@ -138,4 +138,19 @@ public class EnhancedDiscoveryTests
             Assert.Equal(0, json.GetProperty("total").GetInt32());
         }
     }
+
+    [Fact]
+    public async Task LookupMatchesOnlyEnabledImportedUrlsAndKeepsJobIds()
+    {
+        using var database = new TestDatabase<JobApplicationsDbContext>(options => new(options));
+        var db = database.Context;
+        const string link = "https://example.org/job?gh_jid=3";
+        var feed = new Feed { Jobs = [Make("3", link + "&gh_src=abc")] };
+        await new ListingImporter(feed, db).RefreshAsync(company, default);
+        var controller = new DiscoveryController(db, [company]);
+        Assert.IsType<OkObjectResult>(await controller.Lookup(link + "&utm_source=mail#apply", default));
+        Assert.IsType<NotFoundResult>(await controller.Lookup(link + "0", default));
+        Assert.IsType<NotFoundResult>(await new DiscoveryController(db, []).Lookup(link, default));
+        Assert.IsType<BadRequestResult>(await controller.Lookup("file:///private", default));
+    }
 }
