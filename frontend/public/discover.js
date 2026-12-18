@@ -1,42 +1,72 @@
 import { showJobs } from './job-browser.js';
 
+import { mountSearches } from './saved-searches.js';
+
 // Keep the current page when saving a job redraws the workspace.
 let filters = new URLSearchParams();
-let currentPage = 1;
+let currentPage = 1, owner;
 
-export function mountDiscovery(root, api, escape, save, trackedUrls) {
+export function mountDiscovery(root, api, escape, save, trackedUrls, userId) {
   const results = root.querySelector('.discovery-results');
-  const form = root.querySelector('form');
-  form.elements.keyword.value = filters.get('q') || '';
-  for (const name of ['location', 'provider', 'level', 'closed']) {
-    form.elements[name].value = filters.get(name) || '';
-  }
-  form.elements.remote.checked = filters.has('remote');
+  const form = root.querySelector('.job-search');
   const toggle = form.querySelector('.filter-toggle');
   const options = form.querySelector('#more-options');
+  const keyword = new URLSearchParams(location.hash.split('?')[1]).get('keyword');
+  if (owner !== userId || keyword !== null) {
+    owner = userId;
+    currentPage = 1;
+    filters = new URLSearchParams(keyword ? {q: keyword} : {});
+    if (keyword !== null) history.replaceState(history.state, '', '#discover');
+  }
+
   function expand(open) {
     options.hidden = !open;
     toggle.setAttribute('aria-expanded', String(open));
   }
   toggle.onclick = () => expand(options.hidden);
-  expand(['company', 'provider', 'level', 'closed'].some(key => filters.has(key)));
-  form.onreset = () => {
-    expand(false);
-    filters = new URLSearchParams();
-    load(1);
-  };
 
+  function populate() {
+    form.elements.keyword.value = filters.get('q') || '';
+    for (const name of ['location', 'company', 'level', 'closed']) {
+      form.elements[name].value = filters.get(name) || '';
+    }
+    form.elements.remote.checked = filters.has('remote');
+    expand(['company', 'level', 'closed'].some(key => filters.has(key)));
+  }
+  function readQuery() {
+    const params = new URLSearchParams();
+    for (const [key, value] of new FormData(form)) {
+      if (value.trim()) params.set(key === 'keyword' ? 'q' : key, value.trim());
+    }
+    return params;
+  }
+  function run(params) {
+    filters = params;
+    populate();
+    load(1);
+  }
+  form.onreset = event => {
+    event.preventDefault();
+    run(new URLSearchParams());
+  };
   form.onsubmit = event => {
     event.preventDefault();
-    filters = new URLSearchParams();
-    for (const [key, value] of new FormData(form)) {
-      if (value.trim()) filters.set(key === 'keyword' ? 'q' : key, value.trim());
-    }
-    load(1);
+    run(readQuery());
   };
+  populate();
+  mountSearches(form, userId, api, escape, run, readQuery);
+  const mode = document.createElement('div');
+  mode.className = 'new-mode';
+  mode.innerHTML = 'Showing new listings only <button class="button">Show all matches</button>';
+  mode.querySelector('button').onclick = () => {
+    filters.delete('since');
+    run(filters);
+  };
+  results.before(mode);
 
   async function load(page) {
     currentPage = page;
+    mode.hidden = !filters.has('since');
     const loading = document.createElement('p');
     loading.textContent = 'Loading listings…';
     results.replaceChildren(loading);
@@ -46,7 +76,7 @@ export function mountDiscovery(root, api, escape, save, trackedUrls) {
       if (!results.contains(loading)) return;
       const company = form.elements.company;
       if (company.options.length === 1) {
-        for (const name of data.employers) company.add(new Option(name, name));
+        for (const name of data.employers || []) company.add(new Option(name, name));
         company.value = filters.get('company') || '';
       }
       if (!data.items.length && page > 1) return load(1);
