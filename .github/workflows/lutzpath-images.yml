@@ -1,0 +1,66 @@
+name: Test and publish LutzPath images
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: lutzpath-images-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Run backend tests
+        run: docker run --rm -v "$GITHUB_WORKSPACE:/src" -w /src mcr.microsoft.com/dotnet/sdk:10.0 dotnet test LutzPath.sln -c Release
+      - name: Verify frontend
+        working-directory: frontend
+        run: |
+          for file in public/*.js; do node --check "$file"; done
+          node --test tests/dashboard.test.mjs
+      - name: Check all Docker builds on pull requests
+        if: github.event_name == 'pull_request'
+        run: docker compose build
+
+  publish:
+    needs: checks
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build all five images before publishing
+        shell: bash
+        run: |
+          labels=(--label "org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY"
+                  --label "org.opencontainers.image.revision=$GITHUB_SHA")
+          for service in UserService JobApplicationService ReminderService ResumeService; do
+            docker build "${labels[@]}" -f "src/LutzPath.$service/Dockerfile" \
+              -t "ghcr.io/taku10/lutzpath-${service,,}:$GITHUB_SHA" src
+          done
+          docker build "${labels[@]}" -t "ghcr.io/taku10/lutzpath-frontend:$GITHUB_SHA" frontend
+      - name: Publish the frontend release marker last
+        shell: bash
+        env:
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          echo "$GHCR_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          for component in userservice jobapplicationservice reminderservice resumeservice frontend; do
+            docker push "ghcr.io/taku10/lutzpath-$component:$GITHUB_SHA"
+          done
