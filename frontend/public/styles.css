@@ -516,7 +516,7 @@ dialog::backdrop { background: #1a2a2540; backdrop-filter: blur(3px); animation:
 }
 .discovery-filters .filter-select { width: 100%; min-width: 0; }
 .sidebar { overflow-y: auto; }
-#dashboard { display: grid; gap: 1.25rem; }
+#dashboard { display: grid; grid-template-columns: minmax(0,1fr); gap: 1.25rem; }
 #dashboard .panel { padding: 1.2rem; }
 #dashboard h2 { margin: 0 0 .8rem; font-size: 1.1rem; }
 .dashboard-stats { display: grid; grid-template-columns: repeat(auto-fit,minmax(145px,1fr)); gap: .8rem; }
@@ -595,9 +595,21 @@ input, select, textarea, dialog { color: var(--ink); }
 .landscape { width: 100%; display: block; }
 .landscape path { fill: none; stroke: var(--accent); stroke-width: 1.1; }
 .home-intro, .home-grid { display: grid; grid-template-columns: 1.3fr 1fr; gap: 20px; }
-.home-intro { align-items: center; color: var(--muted); margin-bottom: -1.25rem; }
+.home-intro { align-items: center; color: var(--muted); overflow: hidden;
+  background: linear-gradient(115deg, var(--surface), var(--wash));
+  border: 1px solid var(--line); border-radius: 20px; }
 .home-intro h1 { color: var(--ink); margin: 8px 0; overflow-wrap: anywhere; }
-.home-intro > div { padding-bottom: 24px; }
+.home-intro > div { padding: clamp(20px,3vw,36px); }
+.home-intro p { margin: 0 0 22px; }
+.home-intro span { font-size: 14px; }
+.home-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.dashboard-line .reminder-title { font-size: 15px; min-height: 32px; }
+.dashboard-stats { color: var(--muted); font-variant-numeric: tabular-nums; }
+.dashboard-stats + p { margin-bottom: 0; }
+#dashboard .home-actions a { display: inline-flex; margin: 0; }
+#dashboard .home-actions .primary { color: white; }
+#dashboard .home-actions .button { white-space: normal; }
+#dashboard .home-grid small { color: var(--muted); }
 .home-intro svg { align-self: end; max-width: 430px; justify-self: end; }
 #dashboard a { display: inline-block; color: var(--accent); margin-top: 10px; font-weight: 550; }
 #dashboard .dashboard-stats strong { color: var(--ink); }
@@ -609,7 +621,7 @@ input, select, textarea, dialog { color: var(--ink); }
 .week-chart div:last-child svg { fill: var(--accent); }
 @media(max-width: 820px) {
   .week-chart small { max-width: 3ch; margin: auto; }
-  .home-intro, .home-grid { grid-template-columns: 1fr; }
+  .home-intro, .home-grid { grid-template-columns: minmax(0, 1fr); }
   .home-intro svg { display: none; }
   .dashboard-stats { grid-template-columns: repeat(2,minmax(0,1fr)); }
   #dashboard .dashboard-stats strong { font-size: 21px; }

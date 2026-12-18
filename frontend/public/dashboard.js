@@ -30,13 +30,32 @@ export async function mountDashboard(root, api, escape, applications, admin, use
   const pending = reminders.filter(r => !r.completed).sort((a,b) => new Date(a.dueDate) - new Date(b.dueDate));
   const weeks = weeklyActivity(applications, now);
   const peak = Math.max(...weeks.map(week => week.count));
+  const firstVisit = applications.length === 0;
+  const preferences = user && [user.skills, user.interests, user.preferredLocations, user.preferredLevel].some(Boolean);
+  const overdue = pending.filter(r => new Date(r.dueDate) < now).length;
+  const nextStep = firstVisit ? 'Save your first job to start tracking applications and follow-ups.'
+    : overdue ? `You have ${overdue} overdue ${overdue === 1 ? 'reminder' : 'reminders'}.`
+    : pending.length ? `You have ${pending.length} upcoming ${pending.length === 1 ? 'reminder' : 'reminders'}.`
+    : 'You’re all caught up on reminders.';
   root.innerHTML = `
     <div class="home-intro">
       <div><span>${now.toLocaleDateString('en-US', {weekday:'long', month:'long', day:'numeric'})}</span>
       <h1>${greeting}${user ? ', ' + escape(user.firstName) : ''}.</h1>
-      <span>${pending.length ? pending.length + (pending.length === 1 ? ' reminder' : ' reminders') + ' to review.' : 'No pending reminders.'}</span></div>
+      <p>${nextStep}</p>
+      <div class="home-actions">
+        ${pending.length ? '<a class="button primary" href="#reminders">Review reminders</a>'
+          : '<a class="button primary" href="#discover">Find jobs</a>'}
+        <button class="button" data-action="new-job">Add a job</button>
+      </div></div>
       <svg class="landscape" aria-hidden="true" viewBox="0 0 480 165"><circle cx="300" cy="82" r="49" fill="#ffbc78"/></svg>
     </div>
+    ${firstVisit ? `<section class="panel onboarding">
+      <h2>Set up your job search</h2>
+      <div class="home-actions">
+        <button class="button" data-action="edit-profile">${preferences ? 'Edit' : 'Set'} job preferences</button>
+        <a class="button" href="#resumes">Prepare a resume</a>
+      </div>
+    </section>` : `
     <section class="panel">
       <h2 class="sr-only">Application progress</h2>
       <div class="dashboard-stats">
@@ -52,19 +71,37 @@ export async function mountDashboard(root, api, escape, applications, admin, use
         <small>By application date · Last 8 weeks</small>
         ${peak ? `<div class="week-chart">${weeks.map(w => `
           <div><b>${w.count}</b><svg aria-hidden="true"><rect width="100%" y="${100 - w.count / peak * 100}%" height="${w.count / peak * 100}%" rx="4"/></svg><small>${w.label}</small></div>`).join('')}</div>`
-          : '<p>Add an application date to see your weekly progress.</p><a href="#applications">View applications →</a>'}
+          : '<p>Add an application date to see your weekly progress.</p><a href="#jobs">Open tracker →</a>'}
       </section>
       <section class="panel"><h2>Coming up</h2>
-        ${pending.slice(0,3).map(r => `<div class="dashboard-line"><div><strong>${escape(r.title)}</strong>
-          <small>${new Date(r.dueDate) < now ? 'Overdue · ' : ''}${new Date(r.dueDate).toLocaleString(undefined,{dateStyle:'medium', timeStyle:'short'})}</small></div></div>`).join('') ||
-          '<p>Add a reminder for your next interview or follow-up.</p>'}
-        <a href="#reminders">View reminders →</a>
+        ${pending.slice(0,3).map(r => `<div class="dashboard-line"><div>
+          <button class="reminder-title" data-action="edit-reminder" data-id="${r.id}">${escape(r.title)}</button>
+          <small>${new Date(r.dueDate) < now ? 'Overdue · ' : ''}${new Date(r.dueDate).toLocaleString(undefined,{dateStyle:'medium', timeStyle:'short'})}</small></div>
+          <button class="button" data-action="toggle-reminder" data-id="${r.id}" aria-label="Complete: ${escape(r.title)}">Done</button></div>`).join('') ||
+          '<p>Set a reminder for your next interview or follow-up.</p><button class="button" data-action="new-reminder">Add reminder</button>'}
+        ${pending.length ? '<a href="#reminders">All reminders →</a>' : ''}
       </section>
-    </div>
-    <section class="panel"><h2>Picked for you</h2><div class="discovery-results" id="home-matches"></div>
+    </div>`}
+    <section class="panel" ${preferences ? '' : 'hidden'}><h2>Picked for you</h2><div class="discovery-results" id="home-matches"></div>
       <a href="#recommended">View recommendations →</a></section>
-    <section class="panel" id="open-jobs">Loading jobs…</section>
-    <section class="panel" ${admin ? '' : 'hidden'}>
+    ${!firstVisit && !preferences ? '<section class="panel"><h2>Get job recommendations</h2><button class="button" data-action="edit-profile">Set job preferences</button></section>' : ''}
+    <section class="panel" id="open-jobs">Loading jobs…</section>`;
+
+  drawLandscape(root.querySelector('.landscape'));
+  const summary = root.querySelector('#open-jobs');
+  try {
+    const jobs = await api('/jobs/dashboard');
+    summary.innerHTML = `<h2>${jobs.total} open jobs</h2>` +
+      jobs.byCompany.slice(0, 5).map(item => `<div class="dashboard-line"><div>${escape(item.company)}</div><strong>${item.count}</strong></div>`).join('') +
+      '<a href="#companies">Browse all companies →</a>';
+  } catch (error) {
+    summary.textContent = error.message;
+  }
+}
+
+export async function mountAdmin(root, api, escape) {
+  root.innerHTML = `
+    <section class="panel detail-panel">
       <h2>Employer boards</h2>
       <p class="form-hint">Changes apply to everyone. Enter a board token such as zoox, then choose Sync now.</p>
       <form class="discovery-filters toolbar">
@@ -77,15 +114,12 @@ export async function mountDashboard(root, api, escape, applications, admin, use
       <div id="boards"></div>
     </section>`;
 
-  drawLandscape(root.querySelector('.landscape'));
   const message = root.querySelector('[role=status]');
   const form = root.querySelector('form');
   const path = '/jobs/employers';
 
   async function refresh() {
-    const [jobs, boards] = await Promise.all([api('/jobs/dashboard'), admin ? api(path) : []]);
-    root.querySelector('#open-jobs').innerHTML = `<h2>${jobs.total} open jobs</h2>` +
-      jobs.byCompany.map(item => `<div class="dashboard-line"><div>${escape(item.company)}</div><strong>${item.count}</strong></div>`).join('');
+    const boards = await api(path);
     root.querySelector('#boards').innerHTML = boards.map(board => `
       <div class="dashboard-line">
         <div><strong>${escape(board.name)}</strong> · ${escape(board.provider)} / ${escape(board.boardToken)}
@@ -128,6 +162,6 @@ export async function mountDashboard(root, api, escape, applications, admin, use
     }
   };
   try { await refresh(); } catch (error) {
-    root.querySelector('#open-jobs').textContent = error.message;
+    message.textContent = error.message;
   }
 }
