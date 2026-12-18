@@ -8,13 +8,22 @@ const statusLabel = status => ({ NotApplied: 'Not applied', Assessment: 'OA / As
 const statuses = ['NotApplied', 'Saved', 'Applied', 'Assessment', 'Interview', 'Offer', 'Rejected', 'Withdrawn'];
 import { mountDiscovery } from './discover.js';
 import { mountRecommendations } from './recommendations.js';
-import { mountDashboard } from './dashboard.js';
-const views = { dashboard: 'Home', jobs: 'Jobs', discover: 'Discover', recommended: 'For you', companies: 'Companies', applications: 'Applications', reminders: 'Reminders', resumes: 'Resumes' };
+import { mountDashboard, mountAdmin } from './dashboard.js';
+const destinations = { dashboard:'Home', discover:'Find jobs', jobs:'Tracker', reminders:'Reminders', resumes:'Resumes' };
+const views = { ...destinations, recommended:'For you', companies:'Companies', applications:'Applications', integrations:'Integrations' };
+const parentView = view => ({ recommended:'discover', companies:'jobs', company:'jobs', applications:'jobs', job:'jobs' })[view] || view;
+
+function tabs(label, links, controls = '') {
+  const linksHtml = Object.entries(links).map(([route, text]) =>
+    `<a href="#${route}" ${state.view === route ? 'aria-current="page"' : ''}>${text}</a>`).join('');
+  return `<div class="tracker-bar"><nav class="section-nav" aria-label="${label}">${linksHtml}</nav>${controls}</div>`;
+}
+const searchTabs = () => tabs('Job search', { discover:'Explore', recommended:'For you' });
 const escape = value => String(value ?? '').replace(/[&<>"']/g, character => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[character]);
 const readPreference = key => { try { return localStorage.getItem(key); } catch { return null; } };
 const savePreference = (key, value) => { try { localStorage.setItem(key, value); } catch { /* The workspace also works without local storage. */ } };
 const state = {
-  view: Object.hasOwn(views, location.hash.slice(1)) ? location.hash.slice(1) : 'jobs',
+  view: Object.hasOwn(views, location.hash.slice(1)) ? location.hash.slice(1) : 'dashboard',
   userId: null,
   users: [], jobs: [], applications: [], reminders: [],
   query: '', applicationTab: 'All', status: '', reminderTab: 'Upcoming',
@@ -120,14 +129,17 @@ async function loadWorkspace() {
 }
 
 function renderChrome() {
-  const counts = { applications: state.applications.filter(a => !['Saved','NotApplied'].includes(a.status)).length, jobs: new Set(state.applications.map(application => application.jobId)).size, reminders: state.reminders.filter(reminder => !reminder.completed).length };
-  $('#navigation').innerHTML = Object.entries(views).map(([key, label]) => `<a href="#${key}" class="${(state.view === key || state.view === 'company' && key === 'companies') ? 'active' : ''}" ${state.view === key ? 'aria-current="page"' : ''}>${icon(({ dashboard: 'home', discover: 'search', recommended: 'spark', resumes: 'document', companies: 'grid', applications: 'briefcase', jobs: 'bookmark', reminders: 'bell' })[key])}<span>${label}</span>${counts[key] ? `<span class="nav-count">${counts[key]}</span>` : ''}</a>`).join('');
+  const counts = { jobs: trackedEntries().length, reminders: state.reminders.filter(r => !r.completed).length };
+  const icons = { dashboard:'home', discover:'search', jobs:'briefcase', reminders:'bell', resumes:'document' };
+  $('#navigation').innerHTML = Object.entries(destinations).map(([key, label]) =>
+    `<a href="#${key}" ${parentView(state.view) === key ? 'class="active" aria-current="page"' : ''}>
+      ${icon(icons[key])}<span>${label}</span>${counts[key] ? `<span class="nav-count">${counts[key]}</span>` : ''}
+    </a>`).join('');
+  $('#integrations-link').hidden = !admin;
   $('#breadcrumb-current').textContent = views[state.view] || (state.view === 'company' ? 'Company jobs' : 'Job details');
   const user = currentUser();
   const fullName = user ? user.firstName + ' ' + user.lastName : 'Your profile';
-  $('#sidebar-avatar').title = 'Edit profile ? ' + fullName;
   $('#sidebar-avatar').textContent = user ? initials(fullName) : 'LP';
-  $('#reminders-button').innerHTML = icon('bell') + (state.reminders.some(reminder => !reminder.completed) ? '<span class="notification-dot"></span>' : '');
   const banner = $('#connection-banner');
   banner.hidden = !state.errors.length;
   banner.innerHTML = state.errors.length ? icon('info') + `<span>${escape(state.errors.join(' '))} Please try again in a moment.</span><button data-action="refresh">Try again</button>` : '';
@@ -140,6 +152,12 @@ function render() {
   const main = $('#main');
   main.setAttribute('aria-busy', String(state.loading));
   if (state.loading) return;
+  if (state.view === 'integrations' && admin) {
+    main.innerHTML = pageHeading('Administration', 'Integrations', 'Manage employer feeds and spreadsheet imports.',
+      actionButton('Preview Google Sheet','preview-sheet','refresh')) + sheetSyncPanel() + '<div id="employer-admin"></div>';
+    mountAdmin($('#employer-admin'), api, escape);
+    return;
+  }
   if (state.view === 'dashboard') {
     main.innerHTML = '<div id="dashboard"></div>';
     mountDashboard($('#dashboard'), api, escape, state.applications, admin, currentUser(), state.reminders);
@@ -149,14 +167,14 @@ function render() {
   if (state.view === 'recommended') {
     const user = currentUser();
     main.innerHTML = pageHeading('Based on your profile', 'For you',
-      'Up to 25 open roles. Each filled preference counts equally. Skills and interests match words in job titles.',
-      actionButton('Edit preferences', 'edit-profile', 'edit', true)) +
+      'Explore roles that match your interests, skills and location.',
+      actionButton('Edit preferences', 'edit-profile', 'edit', true)) + searchTabs() +
       '<section class="discovery-results"></section>';
     mountRecommendations(main.querySelector('.discovery-results'), user, api, escape, job => openJob(null, false, job));
     return;
   }
   if (state.view === 'discover') {
-    main.innerHTML = pageHeading('Job search', 'Discover jobs', 'Select a role to read the posting and save it to Jobs.', '') +
+    main.innerHTML = pageHeading('Job search', 'Find jobs', 'Explore open roles and save your favorites to Tracker.', '') + searchTabs() +
       `<section><form class="panel job-search">
         <input class="filter-select" type="search" name="keyword" aria-label="Company, role or city" placeholder="Company, role or city">
         <input class="filter-select" name="location" aria-label="Location" placeholder="Location">
@@ -166,7 +184,6 @@ function render() {
         <button type="reset" class="clear-search">Clear filters</button>
         <div id="more-options" hidden>
         <select class="filter-select" name="company" aria-label="Company"><option value="">All companies</option></select>
-        <select class="filter-select" name="provider" aria-label="Platform"><option value="">All platforms</option><option>Greenhouse</option><option>Lever</option><option>Ashby</option></select>
         <select class="filter-select" name="level" aria-label="Career level"><option value="">All levels</option><option>Internship</option><option>Entry-level</option></select>
         <select class="filter-select" name="closed" aria-label="Availability"><option value="">Open jobs</option><option value="true">Closed jobs</option></select>
         </div>
@@ -449,19 +466,6 @@ async function toggleReminder(id, button) {
   } finally { busyAction = false; }
 }
 
-function updateNavigationAccess() {
-  $('#sidebar').inert = matchMedia('(max-width: 1199px)').matches && !document.body.classList.contains('nav-open');
-}
-
-function closeNavigation() {
-  document.body.classList.remove('nav-open');
-  $('#sidebar-scrim').hidden = true;
-  $('#mobile-menu').setAttribute('aria-expanded', 'false');
-  updateNavigationAccess();
-}
-
-
-
 let pendingScrollRestore = null;
 let listPage = 1;
 let listSort = 'newest';
@@ -502,7 +506,8 @@ function changeView(route, initial = false) {
   if (!initial) rememberList();
   const [kind, ...parts] = route.split('/');
   const detail = parts.join('/');
-  let view = kind || 'jobs';
+  let view = kind.split('?')[0] || 'dashboard';
+  if (view === 'integrations' && !admin) view = 'dashboard';
   if (!Object.hasOwn(views, view) && !['job', 'company'].includes(view)) view = 'jobs';
   if (view === 'job') {
     selectedJobId = /^\d+$/.test(detail) ? Number(detail) : null;
@@ -515,7 +520,7 @@ function changeView(route, initial = false) {
   state.view = view;
   activeRoute = ['job', 'company'].includes(view) ? view + '/' + detail : view;
   const scroll = view === 'job' ? 0 : restoreList(activeRoute);
-  closeNavigation();
+  if (!initial) $('#main').focus({ preventScroll: true });
   render();
   document.title = (views[view] || (view === 'job' ? 'Job details' : 'Company jobs')) + ' — LutzPath';
   if (state.loading) pendingScrollRestore = scroll;
@@ -604,7 +609,7 @@ function workspaceTable(entries) {
 }
 function renderWorkspaceJobs() {
   const entries = trackedEntries();
-  return pageHeading('Your workspace','Jobs','Track saved roles, check availability and update your progress.',(admin ? actionButton('Preview Google Sheet','preview-sheet','refresh') : '') + actionButton('Save a job','new-job','plus',true)) + sheetSyncPanel() +
+  return pageHeading('Your workspace','Tracker','Manage saved jobs and applications.',actionButton('Save a job','new-job','plus',true)) +
     `<section class="panel">${workspaceFilters(entries)}${workspaceTable(entries)}</section>`;
 }
 const isSubmitted = status => !['Saved','NotApplied'].includes(status);
@@ -675,7 +680,6 @@ async function syncSheetNow(button) {
 }
 async function refreshWorkspace(button) {
   if(busyAction)return;
-  if(state.sheetSync?.enabled && state.sheetSync.userId===state.userId) return syncSheetNow(button);
   await loadWorkspace();
 }
 setInterval(async()=>{
@@ -719,8 +723,6 @@ async function openSheetPreview() {
 document.addEventListener('click', async event => {
   const confirmButton = event.target.closest('[data-confirm]');
   if (confirmButton) { $('#confirmation').close(confirmButton.dataset.confirm); return; }
-  const sidebarLink = event.target.closest('#navigation a');
-  if (sidebarLink && sidebarLink.hash === location.hash) closeNavigation();
   const navigation = event.target.closest('[data-view]');
   if (navigation) { location.hash = navigation.dataset.view; return; }
   const appTab = event.target.closest('[data-application-tab]');
@@ -777,26 +779,6 @@ $('#editor').addEventListener('click', event => {
     if (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom) event.target.close();
   }
 });
-$('#mobile-menu').addEventListener('click', () => {
-  const open = document.body.classList.toggle('nav-open');
-  $('#sidebar-scrim').hidden = !open;
-  $('#mobile-menu').setAttribute('aria-expanded', String(open));
-  updateNavigationAccess();
-  if (open) $('#navigation a')?.focus();
-});
-$('#sidebar-scrim').addEventListener('click', closeNavigation);
-document.addEventListener('keydown', event => {
-  if (event.key === 'Tab' && document.body.classList.contains('nav-open')) {
-    const targets = [...$('#sidebar').querySelectorAll('a, button')].filter(element => element.getClientRects().length);
-    const first = targets[0];
-    const last = targets.at(-1);
-    if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
-    else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
-  }
-  if (event.key === 'Escape' && document.body.classList.contains('nav-open')) { closeNavigation(); $('#mobile-menu').focus(); }
-});
-$('#refresh-button').innerHTML = icon('refresh');
-$('#mobile-menu').innerHTML = icon('menu');
 const accountEvents = new BroadcastChannel('lutzpath-account');
 accountEvents.onmessage = () => location.reload();
 window.addEventListener('pageshow', event => { if (event.persisted) location.reload(); });
@@ -807,8 +789,6 @@ $('#logout').onclick = async () => {
     location.replace('/account.html');
   } catch (error) { toast(error.message, true); }
 };
-matchMedia('(max-width: 1199px)').addEventListener('change', () => { closeNavigation(); updateNavigationAccess(); });
-updateNavigationAccess();
 async function start() {
   try {
     const session = await api('/users/account/session');

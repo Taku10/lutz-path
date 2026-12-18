@@ -1,0 +1,15 @@
+.section-nav,.view-switch,.tracker-bar { display:flex; gap:6px; align-items:center; flex-wrap:wrap }
+.tracker-bar { justify-content:space-between; gap:12px; margin-bottom:18px }
+.section-nav a,.view-switch button {
+  display:inline-flex; align-items:center; justify-content:center; min-height:44px;
+  padding:0 14px; border:0; border-radius:10px; font-size:.9rem; font-weight:600;
+  color:var(--muted); background:transparent; text-decoration:none;
+}
+.section-nav a:hover,.view-switch button:hover { background:var(--soft); color:var(--ink) }
+.section-nav [aria-current],.view-switch [aria-pressed=true] { color:var(--accent); background:var(--wash) }
+.view-switch { border:1px solid var(--line); border-radius:12px; background:var(--surface); padding:3px }
+.view-switch button { min-height:36px }
+@media(max-width:540px) {
+  .section-nav { gap:2px }
+  .section-nav a { padding:0 8px; font-size:.82rem }
+}
