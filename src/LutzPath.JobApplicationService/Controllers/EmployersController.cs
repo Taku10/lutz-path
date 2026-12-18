@@ -9,7 +9,7 @@ namespace LutzPath.JobApplicationService.Controllers;
 
 public record NewEmployer(
     [Required, StringLength(100)] string Name,
-    [Required, RegularExpression("Greenhouse|Lever|Ashby")] string Provider,
+    [Required, RegularExpression("Greenhouse|Lever|Ashby|SmartRecruiters")] string Provider,
     [Required, RegularExpression("[a-zA-Z0-9_-]{1,100}")] string BoardToken);
 
 [Microsoft.AspNetCore.Authorization.Authorize(Roles = "Admin")]
@@ -35,6 +35,7 @@ public class EmployersController(JobApplicationsDbContext db) : ControllerBase
             {
                 "Lever" => "jobs.lever.co",
                 "Ashby" => "jobs.ashbyhq.com",
+                "SmartRecruiters" => "jobs.smartrecruiters.com",
                 _ => "job-boards.greenhouse.io"
             }
         };
