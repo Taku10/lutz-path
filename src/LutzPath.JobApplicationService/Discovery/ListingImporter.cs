@@ -17,6 +17,8 @@ public class ListingImporter(IJobProvider provider, JobApplicationsDbContext db)
         foreach (var listing in listings.DistinctBy(job => job.Id))
         {
             ListingDetails.Prepare(listing);
+            listing.MissingLastRefresh = false;
+            listing.ClosedUtc = null;
             if (previous.Remove(listing.Id, out var existing))
             {
                 listing.FirstSeenUtc = existing.FirstSeenUtc;
@@ -29,9 +31,13 @@ public class ListingImporter(IJobProvider provider, JobApplicationsDbContext db)
             }
         }
 
-        // Only a successful, non-empty refresh can close missing jobs.
+        // Require two successful, non-empty feeds without this posting before closing it.
         foreach (var missing in previous.Values)
-            missing.ClosedUtc ??= now;
+        {
+            if (missing.ClosedUtc.HasValue) continue;
+            if (missing.MissingLastRefresh) missing.ClosedUtc = now;
+            else missing.MissingLastRefresh = true;
+        }
 
         await db.SaveChangesAsync(token);
     }

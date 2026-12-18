@@ -293,6 +293,9 @@ namespace LutzPath.JobApplicationService.Migrations
                     b.Property<string>("MatchUrl")
                         .HasColumnType("TEXT");
 
+                    b.Property<bool>("MissingLastRefresh")
+                        .HasColumnType("INTEGER");
+
                     b.Property<bool>("Remote")
                         .HasColumnType("INTEGER");
 
