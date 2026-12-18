@@ -91,6 +91,40 @@ function configureUpload(root, user) {
   };
 }
 
+function draftItems(data, user) {
+  return `${data.drafts.map(d => `<article><strong>${esc(d.jobTitle)}</strong><p>${esc(d.status)} · ${new Date(d.createdAt).toLocaleString()}</p>${d.error ? `<p class="form-error">${esc(d.error)}</p>` : ''}${button('Open draft','draft',d.id)}${data.documents.filter(doc => doc.draftId === d.id).map(doc => `<div class="resume-document"><a class="button" href="/api/resumes/documents/${doc.id}/download${userQuery(user)}">Word version ${doc.id}</a> ${doc.submitted ? '<span>Marked submitted</span>' : button('Mark submitted','submitted',doc.id)}</div>`).join('')}</article>`).join('') || '<p>Your tailored drafts will appear here.</p>'}`;
+}
+
+const generating = data => data.drafts.some(d => ['Queued', 'Generating'].includes(d.status));
+
+// Refresh only drafts so progress updates do not discard a selected file or close profile instructions.
+function watchDrafts(root, user, generation) {
+  const current = () => root.isConnected && version === generation && context.userId() === user;
+  timer = setTimeout(async () => {
+    if (!current()) return;
+    const heading = root.querySelector('#tailored-library');
+    const items = heading.parentElement.querySelector('.resume-items');
+    try {
+      const data = await request(userQuery(user));
+      if (!current()) return;
+      heading.querySelector('span').textContent = data.drafts.length;
+      const html = draftItems(data, user);
+      if (items.innerHTML !== html) items.innerHTML = html;
+      if (generating(data)) watchDrafts(root, user, generation);
+    } catch {
+      if (!current()) return;
+      const retry = document.createElement('button');
+      retry.className = 'button';
+      retry.textContent = 'Draft refresh failed. Try again';
+      retry.onclick = () => {
+        retry.remove();
+        watchDrafts(root, user, generation);
+      };
+      items.prepend(retry);
+    }
+  }, 4000);
+}
+
 async function mount() {
   clearTimeout(timer);
   const generation = ++version, user = context.userId();
@@ -102,7 +136,7 @@ async function mount() {
     root.innerHTML = `${resumeSteps(data)}${!settings.configured ? '<div class="resume-notice">Draft generation is unavailable. You can still upload a resume and save tailoring profiles.</div>' : `<div class="resume-notice">AI provider: OpenAI · ${esc(settings.model)}. Generating sends your approved master, job description and instructions to OpenAI.</div>`}
       <div class="detail-grid resume-library"><section class="panel detail-panel"><h2 id="master-library" tabindex="-1">Master resume <span>${data.masters.length}</span></h2><p>Review and approve the text after uploading. Each upload creates a new version.</p><form id="resume-upload"><strong>Drop a file here or browse</strong>${field('Word document (.docx, up to 2 MB)', '<input name="file" type="file" accept=".docx" required>')}<button class="button primary">Upload master resume</button><p role="alert" hidden></p></form><div class="resume-items">${data.masters.map(m => `<article><strong>${esc(m.fileName)}</strong><p>Version ${m.id} · ${m.approved ? 'Approved' : 'Needs review'} · ${new Date(m.createdAt).toLocaleDateString()}</p>${button(m.approved ? 'View master' : 'Review & approve','master',m.id)} <a class="button" href="/api/resumes/masters/${m.id}/download${userQuery(user)}">Original Word file</a></article>`).join('') || '<p>No master uploaded yet.</p>'}</div></section>
       <section class="panel detail-panel"><h2 id="tailoring-profiles" tabindex="-1">Tailoring profiles <span>${data.profiles.length}</span></h2><p>Save instructions you can reuse for similar roles.</p>${button('New tailoring profile','profile')}<div class="resume-items">${data.profiles.map(p => `<article><strong>${esc(p.name)}</strong><details><summary>Writing instructions</summary><p>${esc(p.instructions)}</p></details><small>${p.targetPages} page target · original Word formatting</small>${button('Edit instructions', 'edit-profile', p.id)}</article>`).join('') || '<p>No profiles yet.</p>'}</div></section></div>
-      <section class="panel detail-panel"><h2 id="tailored-library" tabindex="-1">Tailored resumes <span>${data.drafts.length}</span></h2><p>Open a role in <a href="#jobs">Tracker</a> and choose Tailor resume. Review each draft before downloading.</p><div class="resume-items">${data.drafts.map(d => `<article><strong>${esc(d.jobTitle)}</strong><p>${esc(d.status)} · ${new Date(d.createdAt).toLocaleString()}</p>${d.error ? `<p class="form-error">${esc(d.error)}</p>` : ''}${button('Open draft','draft',d.id)}${data.documents.filter(doc => doc.draftId === d.id).map(doc => `<div class="resume-document"><a class="button" href="/api/resumes/documents/${doc.id}/download${userQuery(user)}">Word version ${doc.id}</a> ${doc.submitted ? '<span>Marked submitted</span>' : button('Mark submitted','submitted',doc.id)}</div>`).join('')}</article>`).join('') || '<p>Your tailored drafts will appear here.</p>'}</div></section>`;
+      <section class="panel detail-panel"><h2 id="tailored-library" tabindex="-1">Tailored resumes <span>${data.drafts.length}</span></h2><p>Open a role in <a href="#jobs">Tracker</a> and choose Tailor resume. Review each draft before downloading.</p><div class="resume-items">${draftItems(data, user)}</div></section>`;
     configureUpload(root, user);
     for (const step of root.querySelectorAll('[data-step]')) {
       step.onclick = () => {
@@ -128,7 +162,7 @@ async function mount() {
         catch (ex) { dialog('Could not update document', `<p>${esc(ex.message)}</p>`); target.disabled = false; }
       }
     };
-    if (data.drafts.some(d => ['Queued','Generating'].includes(d.status))) timer = setTimeout(mount, 4000);
+    if (generating(data)) watchDrafts(root, user, generation);
   } catch (ex) { if (generation === version && root.isConnected) { root.innerHTML = `<div class="resume-notice" role="alert">${esc(ex.message)}</div>${button('Try again','reload')}`; root.querySelector('button').onclick = mount; } }
 }
 function openMaster(master, user) {
