@@ -31,3 +31,4 @@
   .stage-board { grid-template-columns:1fr }
   .stage-column:not(:has(article)) { display:none }
 }
+.import-row { display:flex; gap:12px; align-items:center; flex-wrap:wrap }

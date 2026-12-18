@@ -27,7 +27,7 @@ const state = {
   view: Object.hasOwn(views, location.hash.slice(1)) ? location.hash.slice(1) : 'dashboard',
   userId: null,
   users: [], jobs: [], applications: [], reminders: [],
-  query: '', applicationTab: 'All', status: '', reminderTab: 'Upcoming',
+  query: '', applicationTab: 'All', status: '', reminderTab: 'Open',
   sheetSync: null, errors: [], loading: true
 };
 let loadVersion = 0;
@@ -83,9 +83,11 @@ async function api(path, options = {}) {
     let problem = null;
     try { problem = await response.json(); } catch { /* A proxy outage may return HTML instead of JSON. */ }
     const validation = problem?.errors ? Object.values(problem.errors).flat().join(' ') : null;
-    throw new Error(validation || problem?.detail || (response.status >= 500
+    const error = new Error(validation || problem?.detail || (response.status >= 500
       ? 'Part of your workspace is unavailable. Please try again in a moment.'
       : problem?.title || 'We couldn’t save that change. Please try again.'));
+    error.status = response.status;
+    throw error;
   }
   return response.status === 204 ? null : response.json();
 }
@@ -162,7 +164,7 @@ function render() {
   if (state.view === 'dashboard') {
     main.innerHTML = '<div id="dashboard"></div>';
     mountDashboard($('#dashboard'), api, escape, state.applications, admin, currentUser(), state.reminders);
-    mountRecommendations($('#home-matches'), currentUser(), api, escape, job => openJob(null, false, job), 3);
+    mountRecommendations($('#home-matches'), currentUser(), api, escape, saveListing, 3, trackedLinks());
     return;
   }
   if (state.view === 'recommended') {
@@ -171,7 +173,7 @@ function render() {
       'Explore roles that match your interests, skills and location.',
       actionButton('Edit preferences', 'edit-profile', 'edit', true)) + searchTabs() +
       '<section class="discovery-results"></section>';
-    mountRecommendations(main.querySelector('.discovery-results'), user, api, escape, job => openJob(null, false, job));
+    mountRecommendations(main.querySelector('.discovery-results'), user, api, escape, saveListing, 25, trackedLinks());
     return;
   }
   if (state.view === 'discover') {
@@ -189,8 +191,7 @@ function render() {
         <select class="filter-select" name="closed" aria-label="Availability"><option value="">Open jobs</option><option value="true">Closed jobs</option></select>
         </div>
       </form><div class="discovery-results" aria-live="polite"></div></section>`;
-    const trackedUrls = new Set(trackedEntries().map(entry => entry.job.jobUrl));
-    mountDiscovery(main, api, escape, listing => openJob(null, false, listing), trackedUrls);
+    mountDiscovery(main, api, escape, saveListing, trackedLinks(), state.userId);
     return;
   }
   main.innerHTML = ({ jobs: renderTracker, saved: renderTracker, interviews: renderTracker, archived: renderTracker, companies: renderCompanyDirectory, company: renderCompanyJobs, job: renderJobDetail, applications: renderTracker, reminders: renderReminders, resumes: renderResumes })[state.view]();
@@ -222,12 +223,12 @@ function renderReminders() {
     ['Completed', reminders.filter(reminder => reminder.completed)]
   ];
   return pageHeading('Your next steps', 'Reminders', 'Keep track of interviews, follow-ups and deadlines.', actionButton('Add reminder', 'new-reminder', 'plus', true)) +
-    `<section class="panel reminder-list"><div class="toolbar"><div class="tabs" role="group" aria-label="Reminder filter">${['Upcoming', 'Completed', 'All'].map(tab => `<button class="tab ${state.reminderTab === tab ? 'active' : ''}" data-reminder-tab="${tab}" aria-pressed="${state.reminderTab === tab}">${tab}</button>`).join('')}</div><div class="filter-controls">${searchControl('Search reminders…')}</div></div>${reminders.length ? groups.filter(([, entries]) => entries.length).map(([name, entries]) => `<section><h2 class="reminder-group-title ${name === 'Overdue' ? 'overdue' : ''}">${name} <span>${entries.length}</span></h2>${entries.map(reminderRow).join('')}</section>`).join('') : empty('calendar', state.query ? 'No reminders match' : state.reminderTab === 'Completed' ? 'No completed reminders' : 'No upcoming reminders', state.query ? 'Try another title, company, or role.' : state.reminderTab === 'Completed' ? 'Your completed reminders will appear here.' : 'Add a follow-up or interview for a job you are tracking.')}<div class="panel-bottom"><span>${state.reminders.filter(reminder => !reminder.completed).length} upcoming · ${state.reminders.filter(reminder => reminder.completed).length} completed</span><span>Times shown in your local time.</span></div></section>`;
+    `<section class="panel reminder-list"><div class="toolbar"><div class="tabs" role="group" aria-label="Reminder filter">${['Open', 'Completed', 'All'].map(tab => `<button class="tab ${state.reminderTab === tab ? 'active' : ''}" data-reminder-tab="${tab}" aria-pressed="${state.reminderTab === tab}">${tab}</button>`).join('')}</div><div class="filter-controls">${searchControl('Search reminders…')}</div></div>${reminders.length ? groups.filter(([, entries]) => entries.length).map(([name, entries]) => `<section><h2 class="reminder-group-title ${name === 'Overdue' ? 'overdue' : ''}">${name} <span>${entries.length}</span></h2>${entries.map(reminderRow).join('')}</section>`).join('') : empty('calendar', state.query ? 'No reminders match' : state.reminderTab === 'Completed' ? 'No completed reminders' : 'No open reminders', state.query ? 'Try another title, company, or role.' : state.reminderTab === 'Completed' ? 'Your completed reminders will appear here.' : 'Add a follow-up or interview for a job you are tracking.')}<div class="panel-bottom"><span>${state.reminders.filter(reminder => !reminder.completed).length} open · ${state.reminders.filter(reminder => reminder.completed).length} completed</span><span>Times shown in your local time.</span></div></section>`;
 }
 
 function reminderRow(reminder) {
   const job = jobFor(appFor(reminder));
-  return `<article class="reminder-row ${reminder.completed ? 'completed' : ''}" data-reminder-id="${reminder.id}"><button class="check-button ${reminder.completed ? 'checked' : ''}" data-action="toggle-reminder" data-id="${reminder.id}" aria-label="${reminder.completed ? 'Mark incomplete' : 'Complete'}: ${escape(reminder.title)}" aria-pressed="${reminder.completed}">${reminder.completed ? icon('check') : ''}</button><div class="reminder-row-main"><button class="reminder-title" data-action="edit-reminder" data-id="${reminder.id}">${escape(reminder.title)}</button><p class="reminder-subtitle">${escape(job ? job.company + ' · ' + job.title : 'Application #' + reminder.applicationId)}</p></div><div class="reminder-due ${dueLabel(reminder) === 'Overdue' ? 'overdue' : ''}">${escape(dueLabel(reminder))}<small>${formatDate(reminder.dueDate)} · ${formatTime(reminder.dueDate)}</small></div><div class="reminder-row-actions"><button class="icon-button" data-action="edit-reminder" data-id="${reminder.id}" aria-label="Edit reminder: ${escape(reminder.title)}">${icon('edit')}</button><button class="icon-button danger" data-action="delete-reminder" data-id="${reminder.id}" aria-label="Delete reminder: ${escape(reminder.title)}">${icon('trash')}</button></div></article>`;
+  return `<article class="reminder-row ${reminder.completed ? 'completed' : ''}" data-reminder-id="${reminder.id}"><button class="check-button ${reminder.completed ? 'checked' : ''}" data-action="toggle-reminder" data-id="${reminder.id}" aria-label="${reminder.completed ? 'Mark incomplete' : 'Complete'}: ${escape(reminder.title)}" aria-pressed="${reminder.completed}">${reminder.completed ? icon('check') : ''}</button><div class="reminder-row-main"><button class="reminder-title" data-action="edit-reminder" data-id="${reminder.id}">${escape(reminder.title)}</button><p class="reminder-subtitle">${job ? `<a class="linked-job" href="#job/${job.id}">${escape(job.company)} · ${escape(job.title)}</a>` : 'Application #' + reminder.applicationId}</p></div><div class="reminder-due ${dueLabel(reminder) === 'Overdue' ? 'overdue' : ''}">${escape(dueLabel(reminder))}<small>${formatDate(reminder.dueDate)} · ${formatTime(reminder.dueDate)}</small></div><div class="reminder-row-actions"><button class="icon-button" data-action="edit-reminder" data-id="${reminder.id}" aria-label="Edit reminder: ${escape(reminder.title)}">${icon('edit')}</button><button class="icon-button danger" data-action="delete-reminder" data-id="${reminder.id}" aria-label="Delete reminder: ${escape(reminder.title)}">${icon('trash')}</button></div></article>`;
 }
 function field(name, label, type = 'text', value = '', attributes = '', optional = false) {
   return `<div class="field"><label for="field-${name}">${escape(label)}${optional ? '<span class="optional">optional</span>' : ''}</label><input id="field-${name}" name="${name}" type="${type}" value="${escape(value)}" ${attributes}></div>`;
@@ -269,11 +270,71 @@ function openProfile() {
   $('#field-email').readOnly = true;
 }
 
-function openJob(id = null, thenApply = false, listing = null) {
+const trackedLinks = () => new Map(trackedEntries().filter(({job}) => job.jobUrl).map(({job}) => [job.jobUrl, job.id]));
+const pendingSaves = new Map();
+
+async function saveListing(listing, quick) {
+  if (!quick) return openJob(null, false, listing);
+  if (busyAction || !ensureProfile()) return;
+  const url = listing.jobUrl;
+  if (trackedLinks().has(url)) return;
+  if (!safeUrl(url) || url.length > 2048 || [listing.title, listing.company, listing.location].some(v => v?.length > 200))
+    return openJob(null, false, listing);
+  busyAction = true;
+  try {
+    const job = pendingSaves.get(url) || await api('/jobs', { method:'POST', body:JSON.stringify({
+      jobUrl:url, title:listing.title, company:listing.company, location:listing.location,
+      description:listing.description?.slice(0, 10000), postingAvailability:'Open'
+    }) });
+    pendingSaves.set(url, job);
+    await createSavedApplication(job.id);
+    pendingSaves.delete(url);
+    state.jobs.push(job);
+    render();
+    toast('Saved to Tracker.', false, { label:'View job', action:'job-detail', id:job.id });
+  } catch (error) { toast(error.message, true); }
+  finally { busyAction = false; }
+}
+
+async function createSavedApplication(jobId) {
+  const application = await api('/applications', { method:'POST', body:JSON.stringify({
+    userId:state.userId, jobId, status:'Saved', dateFound:todayDate()
+  }) });
+  state.applications.push(application);
+  return application;
+}
+
+async function lookupJob(button) {
+  const form = button.form;
+  const url = form.elements.jobUrl.value.trim();
+  const hint = form.querySelector('[data-import-result]');
+  if (!safeUrl(url)) {
+    hint.textContent = 'Enter a full http or https posting link.';
+    return;
+  }
+  button.disabled = true;
+  hint.textContent = 'Looking for this link in Find jobs…';
+  try {
+    const job = await api('/jobs/discover/lookup?' + new URLSearchParams({url}));
+    if (form.elements.jobUrl.value.trim() !== url) {
+      hint.textContent = 'Link changed. Select Import details again.';
+      return;
+    }
+    for (const name of ['company','title','location','description']) {
+      const input = form.elements[name];
+      if (!input.value.trim() && job[name]) input.value = job[name].slice(0, input.maxLength);
+    }
+    hint.textContent = 'Filled blank fields from the catalog. Review before saving.';
+  } catch (error) {
+    hint.textContent = error.status === 404 ? 'No catalog match. Keep the link and enter the company and title below.' : error.message;
+  } finally { button.disabled = false; }
+}
+
+function openJob(id = null, thenApply = false, listing = null, thenRemind = false) {
   if (!ensureProfile()) return;
   const job = state.jobs.find(job => job.id === id);
-  const fields = `${field('company', 'Company', 'text', job?.company, 'required maxlength="200" placeholder="e.g. Microsoft"')}${field('title', 'Job title', 'text', job?.title, 'required maxlength="200" placeholder="e.g. Graduate software developer"')}<div class="field-row">${field('location', 'Location', 'text', job?.location, 'maxlength="200" placeholder="e.g. Chicago or remote"', true)}${field('datePosted', 'Date posted', 'date', job?.datePosted, '', true)}</div>${field('jobUrl', 'Job posting link', 'url', job?.jobUrl, 'maxlength="2048" placeholder="https://…"', true)}${textareaField('description', 'A few details', job?.description, 'What caught your eye?')}<details class="tracker-details"><summary>Visa information & posting availability</summary>${textareaField('optFriendlyInformation','OPT friendly information',job?.optFriendlyInformation)}${textareaField('h1bVisaInformation','H-1B visa information',job?.h1bVisaInformation)}${textareaField('likelyInterviewProcess','Likely interview process',job?.likelyInterviewProcess)}${textareaField('availabilityCheckNotes','Availability check evidence',job?.availabilityCheckNotes)}${selectField('postingAvailability','Posting availability',[['Unknown','Unknown / recheck'],['Open','Open'],['Closed','Closed']],job?.postingAvailability || 'Unknown')}${field('lastAvailabilityCheck','Last availability check','datetime-local',toLocalInput(job?.lastAvailabilityCheck),'',true)}<p class="field-hint">Keep source qualifications and evidence. Availability is recorded manually.</p></details>${job ? '<p class="form-hint">Changes update this shared job posting for any profiles using it.</p>' : '<p class="form-hint">We’ll add this to your saved jobs so you can come back when you’re ready.</p>'}`;
-  showEditor({ type: 'job', id: job?.id, thenApply }, job ? 'Job details' : 'Save job', job ? 'Keep the details that matter.' : 'A good opportunity deserves a place.', fields, job ? 'Save changes' : thenApply ? 'Save & continue' : 'Save job');
+  const fields = `${field('jobUrl', 'Job posting link', 'url', job?.jobUrl, 'maxlength="2048" placeholder="https://…"', true)}${job || listing ? '' : '<div class="import-row"><button type="button" class="button" data-action="lookup-job">Import details</button><span class="field-hint" data-import-result role="status">Optional · Looks up postings in the Find jobs catalog.</span></div>'}${field('company', 'Company', 'text', job?.company, 'required maxlength="200" placeholder="e.g. Microsoft"')}${field('title', 'Job title', 'text', job?.title, 'required maxlength="200" placeholder="e.g. Graduate software developer"')}<div class="field-row">${field('location', 'Location', 'text', job?.location, 'maxlength="200" placeholder="e.g. Chicago or remote"', true)}${field('datePosted', 'Date posted', 'date', job?.datePosted, '', true)}</div>${textareaField('description', 'A few details', job?.description, 'What caught your eye?')}<details class="tracker-details"><summary>Visa information & posting availability</summary>${textareaField('optFriendlyInformation','OPT friendly information',job?.optFriendlyInformation)}${textareaField('h1bVisaInformation','H-1B visa information',job?.h1bVisaInformation)}${textareaField('likelyInterviewProcess','Likely interview process',job?.likelyInterviewProcess)}${textareaField('availabilityCheckNotes','Availability check evidence',job?.availabilityCheckNotes)}${selectField('postingAvailability','Posting availability',[['Unknown','Unknown / recheck'],['Open','Open'],['Closed','Closed']],job?.postingAvailability || 'Unknown')}${field('lastAvailabilityCheck','Last availability check','datetime-local',toLocalInput(job?.lastAvailabilityCheck),'',true)}<p class="field-hint">Keep source qualifications and evidence. Availability is recorded manually.</p></details>${job ? '<p class="form-hint">Changes update this shared job posting for any profiles using it.</p>' : '<p class="form-hint">We’ll add this to your saved jobs so you can come back when you’re ready.</p>'}`;
+  showEditor({ type: 'job', id: job?.id, thenApply, thenRemind }, job ? 'Job details' : 'Save job', job ? 'Keep the details that matter.' : 'A good opportunity deserves a place.', fields, job ? 'Save changes' : thenApply ? 'Save & continue' : 'Save job');
   if (listing) {
     const fields = $('#editor-form').elements;
     fields.company.value = listing.company;
@@ -324,8 +385,8 @@ function openApplication(id = null) {
 function openReminder(id = null, applicationId = null) {
   if (!ensureProfile()) return;
   if (!state.applications.length) {
-    toast('Add an application or save a job before creating a reminder.');
-    openApplication();
+    toast('Save a job first. We’ll open its reminder next.');
+    openJob(null, false, null, true);
     return;
   }
   const reminder = state.reminders.find(reminder => reminder.id === id);
@@ -338,13 +399,13 @@ function openReminder(id = null, applicationId = null) {
   const tomorrow = new Date();
   tomorrow.setDate(tomorrow.getDate() + 1);
   tomorrow.setHours(9, 0, 0, 0);
-  const fields = field('title', 'What would you like to remember?', 'text', reminder?.title, 'required maxlength="200" placeholder="e.g. Follow up with the recruiter"') +
+  const fields = field('title', 'What would you like to remember?', 'text', reminder?.title || (applicationId ? 'Follow up with ' + (jobFor(state.applications.find(a => a.id === applicationId))?.company || 'recruiter') : ''), 'required maxlength="200" placeholder="e.g. Follow up with the recruiter"') +
     selectField('applicationId', 'Related application', options, reminder?.applicationId || applicationId || options[0][0]) +
     field('dueDate', 'When', 'datetime-local', toLocalInput(reminder?.dueDate || tomorrow), 'required') +
     '<p class="field-hint">Shown in your local time. Your reminder stays here until you complete it.</p>' +
     (reminder ? `<label class="check-label"><input type="checkbox" name="completed" ${reminder.completed ? 'checked' : ''}>Mark as completed</label>` : '');
   const footer = reminder ? `<button type="button" class="icon-button danger delete-action" data-action="delete-reminder" data-id="${reminder.id}" aria-label="Delete reminder">${icon('trash')}</button>` : '';
-  showEditor({ type: 'reminder', id: reminder?.id }, reminder ? 'A moment for your next step' : 'One less thing to remember', 'Give your follow-up, deadline, or interview a little nudge.', fields, reminder ? 'Save changes' : 'Add reminder', footer);
+  showEditor({ type: 'reminder', id: reminder?.id }, reminder ? 'Edit reminder' : 'New reminder', 'Give your follow-up, deadline, or interview a little nudge.', fields, reminder ? 'Save changes' : 'Add reminder', footer);
 }
 
 async function saveEditor(event) {
@@ -387,8 +448,9 @@ async function saveEditor(event) {
       if (!config.id) {
         // Retain this ID if the second request fails, so retrying never creates another job.
         config.createdJobId = job.id;
-        const application = await api('/applications', { method: 'POST', body: JSON.stringify({ userId: state.userId, jobId: job.id, status: 'Saved', dateFound: todayDate(), dateApplied: null, interviewDate: null, notes: null }) });
-        state.applications.push(application);
+        const application = await createSavedApplication(job.id);
+        if (config.thenRemind) config.reminderFor = application.id;
+        config.shortcut = { label:'View job', action:'job-detail', id:job.id };
         if (config.thenApply) continueApplication = application.id;
       }
       message = config.id ? 'Job details updated.' : 'Job saved.';
@@ -399,6 +461,7 @@ async function saveEditor(event) {
       };
       const application = await api('/applications' + (config.id ? '/' + config.id : ''), { method: config.id ? 'PUT' : 'POST', body: JSON.stringify(body) });
       state.applications = state.applications.filter(item => item.id !== application.id).concat(application);
+      if (application.status === 'Applied') config.shortcut = { label:'Add follow-up', action:'new-reminder', id:application.id };
       message = config.id ? 'Your application is up to date.' : 'One more opportunity in motion.';
     } else if (config.type === 'reminder') {
       const body = { userId: state.userId, applicationId: Number(value('applicationId')), title: value('title'), dueDate: localToUtc(value('dueDate')), completed: data.has('completed') };
@@ -408,9 +471,10 @@ async function saveEditor(event) {
     }
     $('#editor').close();
     editorState = null;
-    toast(message);
+    toast(message, false, config.shortcut);
     await loadWorkspace();
     if (config.type === 'profile' && ['job','company'].includes(state.view)) location.hash = 'jobs';
+    if (config.reminderFor) openReminder(null, config.reminderFor);
     if (continueApplication) {
       openApplication(continueApplication);
       $('#field-status').value = 'Applied';
@@ -530,7 +594,7 @@ function restoreList(route) {
   Object.assign(trackerFilters, { priority: '', availability: '', city: '' }, snapshot?.filters || {});
   listPage = snapshot?.page || 1;
   listSort = snapshot?.sort || 'newest';
-  state.reminderTab = snapshot?.reminderTab || 'Upcoming';
+  state.reminderTab = snapshot?.reminderTab || 'Open';
   return snapshot?.scroll || 0;
 }
 function changeView(route, initial = false) {
@@ -791,7 +855,7 @@ document.addEventListener('click', async event => {
     case 'prepare':
       openApplication(id);
       $('#editor .tracker-details').open = true;
-      $('#field-interviewPrepNotes').focus();
+      requestAnimationFrame(() => $('#field-interviewPrepNotes')?.focus());
       break;
     case 'sync-sheet': await syncSheetNow(button); break;
     case 'preview-sheet': openSheetPreview(); break;
@@ -801,6 +865,7 @@ document.addEventListener('click', async event => {
       break;
     }
     case 'edit-profile': openProfile(); break;
+    case 'lookup-job': await lookupJob(button); break;
     case 'new-job': openJob(); break;
     case 'edit-job': openJob(id); break;
     case 'new-job-for-application': openJob(null, true); break;
