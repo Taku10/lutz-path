@@ -2,6 +2,8 @@
 using LutzPath.JobApplicationService.Exceptions;
 using LutzPath.JobApplicationService.Interfaces;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+using LutzPath.JobApplicationService.Data;
 
 namespace LutzPath.JobApplicationService.Controllers;
 
@@ -33,6 +35,15 @@ public class ApplicationsController : ControllerBase
     public async Task<ActionResult<List<ApplicationResponse>>> GetByUserId(int userId, CancellationToken cancellationToken)
     {
         return Ok(await _service.GetByUserIdAsync(userId, cancellationToken));
+    }
+
+    [HttpGet("{id:int:min(1)}/history")]
+    public async Task<IActionResult> History(int id, [FromServices] JobApplicationsDbContext db, CancellationToken token)
+    {
+        var history = await db.StatusEvents.AsNoTracking()
+            .Where(e => e.ApplicationId == id).OrderBy(e => e.Id)
+            .Select(e => new { e.Status, e.ChangedUtc }).ToListAsync(token);
+        return history.Count == 0 ? NotFound() : Ok(history);
     }
 
     [HttpPost]

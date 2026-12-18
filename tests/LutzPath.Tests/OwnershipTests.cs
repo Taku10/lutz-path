@@ -26,7 +26,19 @@ public class OwnershipTests
         var options = new DbContextOptionsBuilder<JobApplicationsDbContext>().UseSqlite(db.Database.GetDbConnection()).Options;
         using var student = new JobApplicationsDbContext(options, Student(2));
         Assert.Equal(2, (await student.Jobs.SingleAsync()).Id);
-        Assert.Equal(2, (await student.Applications.SingleAsync()).UserId);
+        var application = await student.Applications.SingleAsync();
+        Assert.Equal(2, application.UserId);
+        Assert.Equal(application.Id, (await student.StatusEvents.SingleAsync()).ApplicationId);
+        application.Notes = "Editing notes should not create a status event.";
+        await student.SaveChangesAsync();
+        application.Status = ApplicationStatus.Accepted;
+        await student.SaveChangesAsync();
+        var events = await student.StatusEvents.OrderBy(e => e.Id).ToListAsync();
+        Assert.Equal(new[] { ApplicationStatus.Saved, ApplicationStatus.Accepted }, events.Select(e => e.Status));
+        Assert.All(events, e => Assert.Equal(DateTimeKind.Utc, e.ChangedUtc?.Kind));
+        student.Applications.Remove(application);
+        await student.SaveChangesAsync();
+        Assert.Single(await db.StatusEvents.ToListAsync());
     }
 
     [Fact]

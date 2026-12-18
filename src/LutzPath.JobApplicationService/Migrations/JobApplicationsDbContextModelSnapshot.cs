@@ -17,6 +17,29 @@ namespace LutzPath.JobApplicationService.Migrations
 #pragma warning disable 612, 618
             modelBuilder.HasAnnotation("ProductVersion", "10.0.12");
 
+            modelBuilder.Entity("LutzPath.JobApplicationService.Models.ApplicationStatusEvent", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("ApplicationId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime?>("ChangedUtc")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ApplicationId");
+
+                    b.ToTable("StatusEvents");
+                });
+
             modelBuilder.Entity("LutzPath.JobApplicationService.Models.EmployerSource", b =>
                 {
                     b.Property<int>("Id")
@@ -282,6 +305,15 @@ namespace LutzPath.JobApplicationService.Migrations
                     b.HasIndex("MatchUrl");
 
                     b.ToTable("Listings");
+                });
+
+            modelBuilder.Entity("LutzPath.JobApplicationService.Models.ApplicationStatusEvent", b =>
+                {
+                    b.HasOne("LutzPath.JobApplicationService.Models.JobApplication", null)
+                        .WithMany()
+                        .HasForeignKey("ApplicationId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("LutzPath.JobApplicationService.Models.JobApplication", b =>
