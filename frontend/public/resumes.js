@@ -15,7 +15,8 @@ const field = (label, html) => `<label class="field"><span>${esc(label)}</span>$
 function dialog(title, body, onSubmit, submit = 'Save') {
   document.querySelector('#resume-editor')?.remove();
   const node = document.createElement('dialog'); node.id = 'resume-editor'; node.className = 'resume-dialog';
-  node.innerHTML = `<form><div class="dialog-heading"><div><h2>${esc(title)}</h2></div><button type="button" class="button" data-close>Close</button></div><div class="form-body">${body}<p role="alert" class="form-error" hidden></p></div>${onSubmit ? `<div class="dialog-footer"><button class="button primary" type="submit">${esc(submit)}</button></div>` : ''}</form>`;
+  node.setAttribute('aria-labelledby', 'resume-dialog-title');
+  node.innerHTML = `<form><div class="dialog-heading"><div><h2 id="resume-dialog-title">${esc(title)}</h2></div><button type="button" class="button" data-close>Close</button></div><div class="form-body">${body}<p role="alert" class="form-error" hidden></p></div>${onSubmit ? `<div class="dialog-footer"><button class="button primary" type="submit">${esc(submit)}</button></div>` : ''}</form>`;
   document.body.append(node); node.querySelector('[data-close]').onclick = () => node.close();
   node.addEventListener('close', () => node.remove());
   if (onSubmit) node.querySelector('form').onsubmit = async event => {
@@ -33,6 +34,63 @@ export function renderResumes() {
   queueMicrotask(() => mount());
   return `<div class="page-heading"><div><p class="eyebrow">Your documents</p><h1>Resumes</h1><p class="page-description">Manage your original resume and the versions you send to employers.</p></div></div><div id="resume-workspace" aria-live="polite">Loading resumes…</div>`;
 }
+function resumeSteps(data) {
+  const steps = [
+    ['Approve a master', data.masters.some(item => item.approved), '#master-library'],
+    ['Create a profile', data.profiles.length > 0, '#tailoring-profiles'],
+    ['Tailor for a role', data.drafts.length > 0, '#jobs'],
+    ['Review and export', data.documents.length > 0, '#tailored-library']
+  ];
+  const next = steps.findIndex(([, done]) => !done);
+  return `<ol class="resume-steps" aria-label="Resume preparation">${steps.map(([label, done, target], i) =>
+    `<li><button type="button" data-step="${target}" ${next === i ? 'aria-current="step"' : ''}>
+      <span aria-hidden="true">${done ? '✓' : i + 1}</span>${label}${done ? ' <small>Done</small>' : ''}
+    </button></li>`).join('')}</ol>`;
+}
+
+function configureUpload(root, user) {
+  const form = root.querySelector('#resume-upload');
+  const file = form.elements.file;
+  const submit = form.querySelector('button');
+  const error = form.querySelector('[role=alert]');
+  function validate(files) {
+    const valid = files.length === 1 && files[0].name.toLowerCase().endsWith('.docx') && files[0].size <= 2 * 1024 * 1024;
+    error.textContent = valid ? '' : 'Choose one .docx file up to 2 MB.';
+    error.hidden = valid;
+    if (!valid) file.value = '';
+    return valid;
+  }
+  form.ondragover = event => {
+    event.preventDefault();
+    form.classList.add('upload-ready');
+  };
+  form.ondragleave = () => form.classList.remove('upload-ready');
+  form.ondrop = event => {
+    event.preventDefault();
+    form.classList.remove('upload-ready');
+    if (validate(event.dataTransfer.files)) file.files = event.dataTransfer.files;
+  };
+  file.onchange = () => validate(file.files);
+  form.onsubmit = async event => {
+    event.preventDefault();
+    if (!validate(file.files)) return;
+    submit.disabled = true;
+    submit.textContent = 'Uploading…';
+    try {
+      const master = await request('/masters' + userQuery(user), {method:'POST', body:new FormData(form)});
+      if (!root.isConnected || context.userId() !== user) return;
+      await mount();
+      if (root.isConnected && context.userId() === user) openMaster(master, user);
+    } catch (ex) {
+      error.textContent = ex.message;
+      error.hidden = false;
+    } finally {
+      submit.disabled = false;
+      submit.textContent = 'Upload master resume';
+    }
+  };
+}
+
 async function mount() {
   clearTimeout(timer);
   const generation = ++version, user = context.userId();
@@ -41,17 +99,22 @@ async function mount() {
   try {
     const [data, settings] = await Promise.all([request(userQuery(user)), request('/settings')]);
     if (generation !== version || context.userId() !== user || !root.isConnected) return;
-    root.innerHTML = `${!settings.configured ? '<div class="resume-notice">Draft generation is unavailable. You can still upload a resume and save tailoring profiles.</div>' : `<div class="resume-notice">AI provider: OpenAI · ${esc(settings.model)}. Generating sends your approved master, job description and instructions to OpenAI.</div>`}
-      <div class="detail-grid resume-library"><section class="panel detail-panel"><h2>Master resume <span>${data.masters.length}</span></h2><p>Review and approve the text after uploading. Each upload creates a new version.</p><form id="resume-upload">${field('Word document (.docx, up to 2 MB)', '<input name="file" type="file" accept=".docx" required>')}<button class="button primary">Upload master resume</button><p role="alert" hidden></p></form><div class="resume-items">${data.masters.map(m => `<article><strong>${esc(m.fileName)}</strong><p>Version ${m.id} · ${m.approved ? 'Approved' : 'Needs review'} · ${new Date(m.createdAt).toLocaleDateString()}</p>${button(m.approved ? 'View master' : 'Review & approve','master',m.id)} <a class="button" href="/api/resumes/masters/${m.id}/download${userQuery(user)}">Original Word file</a></article>`).join('') || '<p>No master uploaded yet.</p>'}</div></section>
-      <section class="panel detail-panel"><h2>Tailoring profiles <span>${data.profiles.length}</span></h2><p>Save instructions you can reuse for similar roles.</p>${button('New tailoring profile','profile')}<div class="resume-items">${data.profiles.map(p => `<article><strong>${esc(p.name)}</strong><p>${esc(p.instructions)}</p><small>${p.targetPages} page target · original Word formatting</small>${button('Edit instructions', 'edit-profile', p.id)}</article>`).join('') || '<p>No profiles yet.</p>'}</div></section></div>
-      <section class="panel detail-panel"><h2>Tailored resumes <span>${data.drafts.length}</span></h2><p>Open a role in <a href="#jobs">Jobs</a> and choose Tailor resume. Review each draft before downloading.</p><div class="resume-items">${data.drafts.map(d => `<article><strong>${esc(d.jobTitle)}</strong><p>${esc(d.status)} · ${new Date(d.createdAt).toLocaleString()}</p>${d.error ? `<p class="form-error">${esc(d.error)}</p>` : ''}${button('Open draft','draft',d.id)}${data.documents.filter(doc => doc.draftId === d.id).map(doc => `<div class="resume-document"><a class="button" href="/api/resumes/documents/${doc.id}/download${userQuery(user)}">Word version ${doc.id}</a> ${doc.submitted ? '<span>Marked submitted</span>' : button('Mark submitted','submitted',doc.id)}</div>`).join('')}</article>`).join('') || '<p>Your tailored drafts will appear here.</p>'}</div></section>`;
-    root.querySelector('#resume-upload').onsubmit = async event => {
-      event.preventDefault(); const form = event.target, submit = form.querySelector('button'), error = form.querySelector('[role=alert]');
-      submit.disabled = true; error.hidden = true;
-      try { const master = await request('/masters' + userQuery(user), {method:'POST', body:new FormData(form)}); await mount(); openMaster(master, user); }
-      catch (ex) { error.textContent = ex.message; error.hidden = false; }
-      finally { submit.disabled = false; }
-    };
+    root.innerHTML = `${resumeSteps(data)}${!settings.configured ? '<div class="resume-notice">Draft generation is unavailable. You can still upload a resume and save tailoring profiles.</div>' : `<div class="resume-notice">AI provider: OpenAI · ${esc(settings.model)}. Generating sends your approved master, job description and instructions to OpenAI.</div>`}
+      <div class="detail-grid resume-library"><section class="panel detail-panel"><h2 id="master-library" tabindex="-1">Master resume <span>${data.masters.length}</span></h2><p>Review and approve the text after uploading. Each upload creates a new version.</p><form id="resume-upload"><strong>Drop a file here or browse</strong>${field('Word document (.docx, up to 2 MB)', '<input name="file" type="file" accept=".docx" required>')}<button class="button primary">Upload master resume</button><p role="alert" hidden></p></form><div class="resume-items">${data.masters.map(m => `<article><strong>${esc(m.fileName)}</strong><p>Version ${m.id} · ${m.approved ? 'Approved' : 'Needs review'} · ${new Date(m.createdAt).toLocaleDateString()}</p>${button(m.approved ? 'View master' : 'Review & approve','master',m.id)} <a class="button" href="/api/resumes/masters/${m.id}/download${userQuery(user)}">Original Word file</a></article>`).join('') || '<p>No master uploaded yet.</p>'}</div></section>
+      <section class="panel detail-panel"><h2 id="tailoring-profiles" tabindex="-1">Tailoring profiles <span>${data.profiles.length}</span></h2><p>Save instructions you can reuse for similar roles.</p>${button('New tailoring profile','profile')}<div class="resume-items">${data.profiles.map(p => `<article><strong>${esc(p.name)}</strong><details><summary>Writing instructions</summary><p>${esc(p.instructions)}</p></details><small>${p.targetPages} page target · original Word formatting</small>${button('Edit instructions', 'edit-profile', p.id)}</article>`).join('') || '<p>No profiles yet.</p>'}</div></section></div>
+      <section class="panel detail-panel"><h2 id="tailored-library" tabindex="-1">Tailored resumes <span>${data.drafts.length}</span></h2><p>Open a role in <a href="#jobs">Tracker</a> and choose Tailor resume. Review each draft before downloading.</p><div class="resume-items">${data.drafts.map(d => `<article><strong>${esc(d.jobTitle)}</strong><p>${esc(d.status)} · ${new Date(d.createdAt).toLocaleString()}</p>${d.error ? `<p class="form-error">${esc(d.error)}</p>` : ''}${button('Open draft','draft',d.id)}${data.documents.filter(doc => doc.draftId === d.id).map(doc => `<div class="resume-document"><a class="button" href="/api/resumes/documents/${doc.id}/download${userQuery(user)}">Word version ${doc.id}</a> ${doc.submitted ? '<span>Marked submitted</span>' : button('Mark submitted','submitted',doc.id)}</div>`).join('')}</article>`).join('') || '<p>Your tailored drafts will appear here.</p>'}</div></section>`;
+    configureUpload(root, user);
+    for (const step of root.querySelectorAll('[data-step]')) {
+      step.onclick = () => {
+        const target = step.dataset.step;
+        if (target === '#jobs') location.hash = 'jobs';
+        else {
+          const section = root.querySelector(target);
+          section.focus({preventScroll: true});
+          section.scrollIntoView({block: 'start'});
+        }
+      };
+    }
     root.onclick = async event => {
       const target = event.target.closest('[data-resume-action]'); if (!target) return;
       const id = Number(target.dataset.id);
@@ -76,14 +139,10 @@ function openMaster(master, user) {
   document.querySelector('#resume-editor .form-body > p').textContent = 'Review the content without adding, deleting or reordering paragraph lines. The original Word file supplies the formatting. Correct complex layouts in Word and upload again. Approval freezes this version.';
 }
 function openProfile(user, profile = null) {
-  dialog('New tailoring profile', `${field('Profile name','<input name="name" required maxlength="80" placeholder="Software engineering">')}${field('Your tailoring instructions','<textarea name="instructions" required maxlength="6000" rows="8">Use concise language. Preserve names, dates, education and contact details. Emphasize relevant projects and experience. Do not invent skills or metrics.</textarea>')}${field('Page target','<select name="pages"><option value="1">1 page</option><option value="2">2 pages</option></select>')}${field('Font','<select name="font"><option>Calibri</option><option>Arial</option><option>Aptos</option></select>')}<p>The page count is a target. Word export uses a simple layout; check pagination in Word.</p>`, async (form, node) => {
+  dialog('New tailoring profile', `${field('Profile name','<input name="name" required maxlength="80" placeholder="Software engineering">')}${field('Your tailoring instructions','<textarea name="instructions" required maxlength="20000" rows="8">Use concise language. Preserve names, dates, education and contact details. Emphasize relevant projects and experience. Do not invent skills or metrics.</textarea>')}${field('Page target','<select name="pages"><option value="1">1 page</option><option value="2">2 pages</option></select>')}<input type="hidden" name="font" value="Calibri"><p>Drafts keep the fonts and formatting of your master file. Check page breaks in Word before applying.</p>`, async (form, node) => {
     await request('/profiles' + (profile ? '/' + profile.id : '') + userQuery(user), {method:profile ? 'PUT' : 'POST', body:JSON.stringify({name:form.get('name'),instructions:form.get('instructions'),targetPages:Number(form.get('pages')),font:form.get('font')})}); node.close(); await mount();
   }, 'Save profile');
   const node = document.querySelector('#resume-editor');
-  node.querySelector('[name=instructions]').maxLength = 20000;
-  node.querySelector('[name=font]').closest('label').hidden = true;
-  node.querySelector('[name=font]').closest('label').hidden = true;
-  node.querySelector('.form-body > p').textContent = 'New drafts retain the fonts and formatting from your master Word file. The page count is a writing target; check page breaks in Word. Use this field for writing preferences; the app controls the AI output structure.';
   if (profile) {
     node.querySelector('h2').textContent = 'Edit tailoring profile';
     node.querySelector('[name=name]').value = profile.name;
