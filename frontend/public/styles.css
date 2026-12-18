@@ -614,13 +614,18 @@ input, select, textarea, dialog { color: var(--ink); }
 #dashboard a { display: inline-block; color: var(--accent); margin-top: 10px; font-weight: 550; }
 #dashboard .dashboard-stats strong { color: var(--ink); }
 .home-grid > .panel { min-width: 0; }
+@media (max-width: 380px) {
+  #dashboard .panel { padding: 14px; }
+  .week-chart { gap: 1%; }
+  #dashboard .dashboard-stats strong { overflow-wrap: anywhere; }
+}
 .week-chart { display: flex; align-items: end; gap: 2%; margin-top: 16px; }
 .week-chart div { min-width: 0; flex: 1; text-align: center; font-size: 13px; }
 .week-chart small { display: block; min-height: 3em; font-size: 12px; }
 .week-chart svg { display: block; height: 94px; width: 100%; fill: color-mix(in srgb, var(--accent) 32%, var(--surface)); border-radius: 5px 5px 0 0; margin: 5px 0; }
 .week-chart div:last-child svg { fill: var(--accent); }
 @media(max-width: 820px) {
-  .week-chart small { max-width: 3ch; margin: auto; }
+  .week-chart small { max-width: 3ch; margin: auto; font-size: 11px; }
   .home-intro, .home-grid { grid-template-columns: minmax(0, 1fr); }
   .home-intro svg { display: none; }
   .dashboard-stats { grid-template-columns: repeat(2,minmax(0,1fr)); }
@@ -673,24 +678,31 @@ input, select, textarea, dialog { color: var(--ink); }
   .job-search .filter-select { font-size: 16px; }
 }
 
-/* Stack the same job data on small screens so every field stays in view. */
-@media (max-width: 960px) {
+/* Account for sidebar width when deciding whether six columns fit. */
+@media (max-width: 1220px) {
   .job-toolbar { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .job-toolbar .search-box { grid-column: 1 / -1; }
   .job-toolbar .filter-select { width: 100%; max-width: none; }
   .job-list, .job-list tbody { display: block; }
-  .job-list thead { position: absolute; clip-path: inset(100%); }
+  .job-list thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(100%); }
   .job-list tr {
-    display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: center;
+    display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); align-items: center;
     gap: 10px; padding: 18px; border-top: 1px solid var(--line);
   }
   .job-list td, .job-list td:first-child { padding: 0; border: 0; white-space: normal; overflow-wrap: anywhere; }
   .job-list td:first-child, .job-list .tracker-location { grid-column: 1 / -1; max-width: none; }
   .job-list .tracker-location { margin-left: 56px; min-width: 0; }
   .job-list td[data-label]::before { content: attr(data-label) " "; color: var(--ink); font-weight: 500; }
-  .job-list td[data-label="Interview"] { grid-column: 1 / -1; grid-row: 4; }
+  .job-list td:nth-child(5) { grid-column: 1; grid-row: 3; }
   .job-list td:last-child { grid-column: 2; grid-row: 3; }
-  .job-list td:nth-child(4):not([data-label]) { grid-row: 4; }
+  .job-list td[data-label="Applied"], .job-list td[data-label="Found"] { grid-column: 1; grid-row: 4; }
+  .job-list td[data-label="Interview"], .job-list td:nth-child(4):not([data-label]) { grid-column: 2; grid-row: 4; }
+  .job-list td { min-width: 0; }
+  .job-list .status-badge { max-width: 100%; }
+  .job-list .next-step { max-width: 100%; white-space: normal; }
+  .tracker-filters label { max-width: 100%; }
+  .tracker-filters select { min-width: 0; }
+  .pagination > div { flex-wrap: wrap; }
 }
 @media (max-width: 580px) {
   .job-toolbar { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px; padding: 14px; }
