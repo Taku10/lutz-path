@@ -16,9 +16,12 @@ function sampleResume() {
 test.describe.configure({ mode: 'serial' });
 test.use({ actionTimeout: 15000 });
 let userId, jobId, applicationId;
+const runId = Date.now();
+const studentEmail = `avery-${runId}@example.com`;
+const otherEmail = `jordan-${runId}@example.com`;
 const password = 'test-only-password';
 const headers = { 'X-LutzPath': '1' };
-async function login(request, email = 'avery@example.com') {
+async function login(request, email = studentEmail) {
   const response = await request.post('/api/users/account/login', { headers, data: { email, password } });
   expect(response.status()).toBe(204);
 }
@@ -43,19 +46,24 @@ test('onboarding, job detail, immutable application, notes, and contextual remin
   await expect(page.getByLabel('Show password')).not.toBeChecked();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await page.setViewportSize({width:1440, height:1000});
-  await page.getByLabel('Theme', {exact:true}).selectOption('dark');
+  await page.getByRole('combobox', {name:'Theme', exact:true}).selectOption('dark');
   await expect(page.locator('html')).toHaveAttribute('data-theme','dark');
   await page.getByLabel('First name').fill('Avery');
   await page.getByLabel('Last name').fill('Parker');
-  await page.getByLabel('Email address').fill('avery@example.com');
+  await page.getByLabel('Email address').fill(studentEmail);
   await page.getByLabel('Password', {exact:true}).fill(password);
   await page.getByText('Create account', {exact:true}).last().click();
   await page.waitForURL(url => url.pathname === '/');
   await expect(page.locator('html')).toHaveAttribute('data-theme','dark');
-  await page.getByLabel('Theme', {exact:true}).selectOption('light');
+  await expect(page.locator('#navigation a')).toHaveCount(5);
+  await expect(page.locator('#navigation [aria-current]')).toHaveText('Home');
+  await page.locator('#sidebar-avatar').click();
+  await page.getByRole('combobox', {name:'Theme', exact:true}).selectOption('light');
+  await page.keyboard.press('Escape');
+  await page.locator('#navigation a[href="#jobs"]').click();
   await expect(page.locator('html')).toHaveAttribute('data-theme','light');
   await login(request);
-  await expect(page.getByRole('heading', { name: 'Jobs', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Tracker', exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Save a job', exact: true }).click();
   await page.locator('#editor').getByLabel('Company', { exact: true }).fill('Microsoft');
   await page.locator('#editor').getByLabel('Job title', { exact: true }).fill('Graduate Software Engineer');
@@ -199,17 +207,19 @@ test('failed writes retain input; applications exclude unsubmitted jobs; profile
   await expect(page.locator('#editor').getByLabel('Your notes')).toHaveValue('Preserve this unsaved text');
   await expect(page.locator('#submit-editor')).toBeEnabled();
   await page.keyboard.press('Escape');
+  await page.locator('#sidebar-avatar').click();
   await page.getByText('Sign out').click();
   await page.waitForURL('**/account.html');
   expect((await page.request.get('/api/jobs')).status()).toBe(401);
   const registered = await page.request.post('/api/users/account/register', {headers,
-    data:{firstName:'Jordan',lastName:'Lee',email:'jordan@example.com',password}});
+    data:{firstName:'Jordan',lastName:'Lee',email:otherEmail,password}});
   expect(registered.status()).toBe(204);
   expect((await page.request.get('/api/jobs/employers')).status()).toBe(403);
   expect((await page.request.get('/api/applications/'+applicationId)).status()).toBe(404);
   expect((await page.request.get('/api/resumes?userId='+userId)).status()).toBe(403);
   await page.goto('/');
-  await expect(page.getByRole('heading',{name:'Jobs',exact:true})).toBeVisible();
+  await page.locator('#navigation a[href="#jobs"]').click();
+  await expect(page.getByRole('heading',{name:'Tracker',exact:true})).toBeVisible();
   await page.getByRole('link',{name:'Companies',exact:true}).click();
   await expect(page.locator('.company-tile')).toHaveCount(0);
   await login(page.request);
@@ -231,7 +241,7 @@ test('mobile browsing, contained table scrolling, dialog keyboard and reminder c
   await expect(page.locator('#editor').getByLabel('Opportunity',{exact:true})).toHaveCount(0);
   await page.keyboard.press('Escape');
   await expect(page.locator('#editor')).not.toBeVisible();
-  await page.getByRole('button',{name:'Open navigation',exact:true}).click();
+  await expect(page.locator('#navigation')).toBeVisible();
   await page.getByRole('link',{name:/^Reminders/}).click();
   await page.getByRole('button',{name:'Complete: Prepare for Microsoft interview',exact:true}).click();
   await page.getByRole('button',{name:'Completed',exact:true}).click();
@@ -244,8 +254,8 @@ test('mobile browsing, contained table scrolling, dialog keyboard and reminder c
 test('Google Sheet preview is read-only, escapes source text, and reports unavailable setup', async ({page,request})=>{
   await mockAdminView(page);
   const before=await(await request.get('/api/applications/user/'+userId)).json();
-  await page.goto('/#jobs');
-  await expect(rowButtons(page)).toHaveCount(25);
+  await page.goto('/#integrations');
+  await expect(page.locator('h1')).toHaveText('Integrations');
   await page.route('**/api/integrations/google-sheets/preview?*',route=>route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({
     sourceRows:530,matchedRows:526,unmatchedRows:0,ambiguousRows:4,rowsWithDifferences:84,
     databaseModified:false,automaticUpdatesEnabled:false,warnings:['Stable IDs need reconciliation'],
@@ -277,17 +287,18 @@ test('automatic sync status and Sync now report progress and preserve jobs on fa
     expect(route.request().method()).toBe('POST');calls++;
     return route.fulfill({status:failed?503:200,contentType:'application/json',body:JSON.stringify(failed?{detail:'Saved data is retained. Retry later.'}:{created:0,updated:2,skipped:0,warnings:[]})});
   });
-  await page.goto('/#jobs');
+  await page.goto('/#integrations');
   await expect(page.getByRole('region',{name:'Google Sheets sync'})).toContainText('automatic updates on');
   await page.getByRole('button',{name:'Sync now',exact:true}).click();
   await expect(page.getByRole('button',{name:'Sync now',exact:true})).toBeEnabled();
   expect(calls).toBe(1);
-  await page.getByRole('button',{name:'Refresh workspace',exact:true}).click();
+  await page.getByRole('button',{name:'Sync now',exact:true}).click();
   await expect(page.locator('#refresh-button')).not.toHaveClass(/spinning/);
   expect(calls).toBe(2);
   failed=true;
   await page.getByRole('button',{name:'Sync now',exact:true}).click();
   await expect(page.getByRole('region',{name:'Google Sheets sync'})).toContainText('Google is unavailable');
+  await page.goto('/#jobs');
   await expect(rowButtons(page)).toHaveCount(25);
   const rows=await(await request.get('/api/applications/user/'+userId)).json();
   expect(rows.length).toBe(32);
@@ -315,7 +326,7 @@ test('master Word upload, approval, tailoring profiles, setup guidance and profi
   await page.getByRole('button',{name:'Tailor resume',exact:true}).click();
   await expect(modal).toContainText('Configure the AI key and model');
   await modal.getByRole('link',{name:'Open Resumes'}).click();
-  await login(page.request, 'jordan@example.com');
+  await login(page.request, otherEmail);
   await page.reload();
   await expect(page.getByText('No master uploaded yet.')).toBeVisible();
   await expect(page.getByText('Graduate developer',{exact:true})).toHaveCount(0);
@@ -362,6 +373,7 @@ test('workspace pages fit a phone and profile preferences remain editable', asyn
     await page.screenshot({path: '../.artifacts/ui/' + view + '-phone.png', animations:'disabled'});
   }
   await page.locator('#sidebar-avatar').click();
+  await page.getByRole('button',{name:'Edit profile',exact:true}).click();
   await expect(page.locator('#field-email')).not.toBeEditable();
   await expect(page.locator('#field-skills')).toBeEditable();
   await page.keyboard.press('Escape');
