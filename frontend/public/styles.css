@@ -19,7 +19,11 @@
   --rose: #ffedef;
   --warn: #8c5306;
   --amber: #fff2dc;
-  --radius: 16px;
+  --radius: 14px;
+  --motion-fast: 150ms;
+  --motion-panel: 200ms;
+  --easing: cubic-bezier(.2,.7,.3,1);
+  --shadow: 0 12px 36px #22234516, 0 2px 6px #22234508;
   --sidebar: 232px;
   font: 400 16px/1.5 "DM Sans", "Segoe UI", sans-serif;
   color: var(--ink);
@@ -36,6 +40,7 @@
   --line: #393b45;
   --accent: #abb6ff;
   --wash: #303553;
+  --shadow: 0 12px 36px #0004;
   --success: #91dfbb;
   --mint: #193a30;
   --danger: #ffa8ac;
@@ -54,7 +59,7 @@ button, a, input, select, textarea { outline-offset: 4px; }
 a { color: inherit; }
 button { color: inherit; }
 button, input, textarea, select { border-radius: 8px; }
-button { transition: background .18s, border-color .18s, box-shadow .18s, transform .18s; }
+button { transition-property: background-color, border-color, box-shadow, transform; transition-duration: var(--motion-fast); transition-timing-function: var(--easing); }
 [hidden] { display: none !important; }
 .icon { width: 20px; height: 20px; flex-shrink: 0; vertical-align: middle; }
 .sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; }
@@ -91,8 +96,8 @@ button { transition: background .18s, border-color .18s, box-shadow .18s, transf
 
 .mobile-menu { display: none; }
 main { padding: 37px 38px 25px; width: 100%; max-width: 1500px; margin: 0 auto; flex: 1; outline: none !important; }
-.view-enter { animation: view-in .32s ease-out; }
-@keyframes view-in { from { opacity: 0; transform: translateY(7px); } to { opacity: 1; transform: translateY(0); } }
+.view-enter { animation: view-in var(--motion-fast) var(--easing); }
+@keyframes view-in { from { opacity: 0; transform: translateY(3px); } to { opacity: 1; transform: translateY(0); } }
 .page-heading { display: flex; align-items: flex-end; justify-content: space-between; gap: 20px; margin-bottom: 30px; }
 .eyebrow { display: flex; align-items: center; gap: 7px; font-size: 12px; color: var(--muted); letter-spacing: 1.5px; font-weight: 500; margin-bottom: 10px; text-transform: uppercase; }
 h1 { font-size: clamp(25px, 2.4vw, 35px); line-height: 1.22; font-weight: 550; letter-spacing: -1.2px; margin: 0; }
@@ -244,7 +249,7 @@ h2 { margin: 0; font-size: 13px; font-weight: 600; letter-spacing: -.15px; }
 dialog { color: var(--ink); border: 1px solid var(--line); box-shadow: 0 25px 90px #172a2024; padding: 0; }
 dialog::backdrop { background: #1a2a2540; backdrop-filter: blur(3px); animation: backdrop-in .2s ease-out; }
 .editor { width: min(520px, calc(100% - 32px)); max-height: calc(100dvh - 40px); border-radius: 18px; }
-.editor[open], .confirmation[open] { animation: dialog-in .24s ease-out; }
+.editor[open], .confirmation[open] { animation: dialog-in var(--motion-panel) var(--easing); }
 @keyframes dialog-in { from { opacity: 0; transform: translateY(12px) scale(.985); } to { opacity: 1; transform: translateY(0) scale(1); } }
 @keyframes backdrop-in { from { opacity: 0; } to { opacity: 1; } }
 .dialog-heading { display: flex; justify-content: space-between; align-items: flex-start; padding: 26px 27px 20px; border-bottom: 1px solid var(--soft); }
@@ -429,7 +434,7 @@ dialog::backdrop { background: #1a2a2540; backdrop-filter: blur(3px); animation:
   .toast-region { right: 15px; bottom: 15px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
 }
 
 .tracker-details { border-top: 1px solid var(--line); margin-top: 20px; padding-top: 16px; }
@@ -543,7 +548,14 @@ dialog::backdrop { background: #1a2a2540; backdrop-filter: blur(3px); animation:
 h1 { font: 450 clamp(32px, 3vw, 46px)/1.16 "Source Serif 4", Georgia, serif; letter-spacing: -.045em; }
 body { font-size: 15px; }
 .button, .filter-select, .field input, .field textarea, .field select { font-size: 14px; border-radius: 10px; }
-.button { min-height: 40px; }
+.button { min-height: 44px; }
+.button.primary:active { transform: none; }
+.button.small, .icon-button { min-height: 36px; }
+.icon-button { min-width: 36px; }
+@media (pointer: coarse) {
+  .icon-button, .button.small, .heading-actions .button, .text-button { min-width: 44px; min-height: 44px; }
+  .field input, .field select, .field textarea { font-size: 16px; }
+}
 .filter-select { max-width: 100%; }
 input, select, textarea, dialog { color: var(--ink); }
 :focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
