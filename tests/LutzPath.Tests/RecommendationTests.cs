@@ -26,6 +26,17 @@ public class RecommendationTests
     }
 
     [Fact]
+    public void ExplainsDescriptionEvidenceAndUnmatchedPreferences()
+    {
+        var role = Role("1");
+        role.Description = "Use Python and SQL daily.";
+        var result = new JobMatcher(new() { Skills = "Java, Python, SQL", PreferredLevel = "Entry-level" }).Score(role);
+        Assert.Equal(50, result.Score);
+        Assert.Equal("Skill in description: Python", Assert.Single(result.Reasons));
+        Assert.Equal("Job level", Assert.Single(result.Unmatched));
+    }
+
+    [Fact]
     public void EmptyPreferencesGiveZero()
     {
         Assert.Equal(0, new JobMatcher(new()).Score(Role("1")).Score);
@@ -58,7 +69,7 @@ public class RecommendationTests
         var disabled = Role("3");
         disabled.BoardToken = "disabled";
         db.Listings.AddRange(Role("1"), closed, disabled, Role("4"));
-        db.Jobs.Add(new Job { Id = 1, Company = "Demo", Title = "Intern", JobUrl = Role("1").JobUrl });
+        db.Jobs.Add(new Job { Id = 1, Company = "Demo", Title = "Intern", JobUrl = Role("1").JobUrl + "?utm_campaign=mail" });
         db.Applications.Add(new JobApplication { UserId = 1, JobId = 1 });
         await db.SaveChangesAsync();
         var controller = new RecommendationsController(db, [new Company("Demo", "demo", "example.com", true)]);

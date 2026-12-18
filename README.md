@@ -6,7 +6,7 @@ Built with C#/.NET 10, ASP.NET Core Web APIs, EF Core, SQLite, Docker Compose, a
 
 ## Features
 
-- Discover Stripe and Discord through Greenhouse, Zoox through Lever, and Notion and Ramp through Ashby.
+- Search 17 configured employer boards from Greenhouse, Lever, Ashby and SmartRecruiters.
 
 - Jobs ordered by Date Found, with search, filters, and pagination.
 - Company directories and individual job detail pages.
@@ -64,29 +64,37 @@ The app does not track past status changes.
 
 Employer boards are shared. Only administrators can manage them.
 Choose a provider, enter a name and a public board token, then select **Add board** and **Sync now**.
-The dashboard supports standard provider-hosted job links. Greenhouse boards that use a custom careers hostname need a configuration entry before their first import.
+The admin Integrations page supports standard provider-hosted job links. Greenhouse boards that use a custom careers hostname need a configuration entry before their first import.
 Disable hides a board from discovery and recommendations and skips future automatic imports. Saved jobs stay in the tracker.
 Each board shows its last successful sync. Failed imports keep the last successful listings.
 
 ## Getting recommendations
 
-Open **Recommended** and choose **Edit preferences**. Enter comma-separated skills, interests and preferred locations, or select a job type. For example, try `Software, Data` under interests and `Chicago, Remote` under locations.
+Open **Find jobs → For you** and choose **Edit preferences**. Enter comma-separated skills, interests and preferred locations, or select a job type. For example, try `Software, Data` under interests and `Chicago, Remote` under locations.
 
-Each filled category counts once. Matching two of three categories gives 67%. Skills and interests match words in job titles. Location checks the listing location or its remote flag. Job type checks the internship or entry-level label. Graduation date is optional and does not affect the score.
+Each filled category counts once. The interface explains matched and unmatched preferences. Skills match titles or descriptions. Interests match titles. Location checks the listing location or its remote flag. Job type checks the internship or entry-level label. Graduation date is optional and does not affect the score.
 
 The page shows up to 25 matching open postings from enabled boards. Saving a posting removes its exact link from that profile's recommendations. The score measures preference overlap.
 
-## How Discover works
+## Using the workspace
+
+Home shows priorities and first steps. In Find jobs, save a role directly or review its details first. Save up to five searches per account on this browser. Opening Explore checks for listings first imported since you last selected **Mark seen**. These alerts stay in the app. The first import date can differ from the employer posting date.
+
+In Tracker, switch between List and Board. Use **Mark applied** after submitting the application on the employer site. Open a role to review status changes, tailor a resume or create a reminder. Archived groups rejected and withdrawn applications. A closed posting leaves your application intact.
+
+To add an outside role, choose **Save a job**, paste the link and select **Import details**. LutzPath checks its imported catalog only. For an unknown link, enter the company and title manually. The service never visits the pasted URL.
+
+## How discovery works
 
 Docker Compose enables discovery. For a standalone Job Application Service, set `Discovery__Enabled=true`.
-The first download starts with the service. Refresh Discover after a few seconds if it is empty.
+The first download starts with the service. Refresh Find jobs after a few seconds if it is empty.
 The worker checks each employer hourly. If a feed fails or returns no valid listings, the worker keeps that employer's previous results and continues with the next company.
-Use Discover to filter by employer, platform, location, career level and remote work. Search applies all filters together.
+Use Find jobs to filter by employer, location, career level and remote work. Search applies all filters together.
 Internship and entry-level labels use employer data and title keywords. Remote uses workplace type where available and location text for Greenhouse.
 These labels are estimates. Check the employer link before applying.
 
-Open jobs are shown by default. Closed means the posting disappeared from a successful, nonempty board refresh.
-A returning posting reopens. Saved tracker entries remain unchanged. A partial feed can temporarily mark jobs closed.
+Open jobs are shown by default. A missing posting closes after two consecutive successful, nonempty board refreshes omit it.
+A returning posting reopens. Saved tracker entries remain unchanged. Repeated partial feeds can still cause incorrect closures.
 Discovery shows one result per posting URL after ignoring tracking parameters such as `utm_source` and `gh_src`.
 Different URLs for the same role can still appear separately.
 
@@ -102,9 +110,10 @@ Copy an entry for the same provider and set the employer's `Name`.
 For `Greenhouse`, use the board token and the hostname from the posting's `absolute_url`.
 For `Lever`, use the public US board URL. For example, `https://jobs.lever.co/zoox` uses `BoardToken` of `zoox` and `JobHost` of `jobs.lever.co`.
 For `Ashby`, use the exact board name from the public URL. For example, `https://jobs.ashbyhq.com/ramp` uses `BoardToken` of `ramp` and `JobHost` of `jobs.ashbyhq.com`.
+For `SmartRecruiters`, use the company identifier from its careers URL. This provider imports US postings only.
 Keep each combination of `Provider` and `BoardToken` unique.
 Set `Enabled` for the initial import. Rebuild with `docker compose up --build --detach` after editing.
-Startup adds new boards to SQLite. It does not overwrite or remove existing boards. Use the dashboard to enable or disable them.
+Startup adds new boards to SQLite. It does not overwrite or remove existing boards. Use Integrations to enable or disable them.
 
 ## Services and data
 

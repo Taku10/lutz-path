@@ -49,6 +49,7 @@ builder.Services.AddHostedService<GoogleSheetsSyncWorker>();
 builder.Services.AddHttpClient<GreenhouseProvider>();
 builder.Services.AddHttpClient<LeverProvider>();
 builder.Services.AddHttpClient<AshbyProvider>();
+builder.Services.AddHttpClient<SmartRecruitersProvider>();
 builder.Services.AddScoped<JobProviderRouter>();
 var companies = builder.Configuration.GetSection("Companies").Get<Company[]>() ?? [];
 builder.Services.AddScoped<EmployerCatalog>();

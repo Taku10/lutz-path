@@ -9,5 +9,6 @@ public enum ApplicationStatus
     Offer,
     Rejected,
     Withdrawn,
-    NotApplied
+    NotApplied,
+    Accepted
 }

@@ -16,6 +16,7 @@ public class JobApplicationsDbContext : DbContext
     public DbSet<Listing> Listings => Set<Listing>();
     public DbSet<EmployerSource> EmployerSources => Set<EmployerSource>();
 
+    public DbSet<ApplicationStatusEvent> StatusEvents => Set<ApplicationStatusEvent>();
     public DbSet<JobApplication> Applications => Set<JobApplication>();
     public DbSet<GoogleSheetBinding> GoogleSheetBindings => Set<GoogleSheetBinding>();
     public DbSet<GoogleSheetSyncState> GoogleSheetSyncStates => Set<GoogleSheetSyncState>();
@@ -24,9 +25,18 @@ public class JobApplicationsDbContext : DbContext
     {
         // Background imports have no HTTP session. Legacy postings are visible to linked students only.
         modelBuilder.Entity<JobApplication>().HasQueryFilter(a => Student == null || a.UserId == Student);
+        var events = modelBuilder.Entity<ApplicationStatusEvent>();
+        events.HasOne<JobApplication>().WithMany().HasForeignKey(e => e.ApplicationId).OnDelete(DeleteBehavior.Cascade);
+        events.HasQueryFilter(e => Student == null || Applications.Any(a => a.Id == e.ApplicationId && a.UserId == Student));
+        events.Property(e => e.Status).HasConversion<string>();
+        events.Property(e => e.ChangedUtc)
+            .HasConversion(v => v, v => v.HasValue ? DateTime.SpecifyKind(v.Value, DateTimeKind.Utc) : (DateTime?)null);
         modelBuilder.Entity<Job>().HasQueryFilter(j => Student == null || j.OwnerId == Student ||
             (j.OwnerId == null && Applications.Any(a => a.JobId == j.Id && a.UserId == Student)));
         modelBuilder.Entity<Listing>().HasKey(job => new { job.BoardToken, job.Id });
+        modelBuilder.Entity<Listing>().HasIndex(job => job.MatchUrl);
+        modelBuilder.Entity<Listing>().Property(job => job.FirstSeenUtc)
+            .HasConversion(v => v, v => v.HasValue ? DateTime.SpecifyKind(v.Value, DateTimeKind.Utc) : (DateTime?)null);
         modelBuilder.Entity<EmployerSource>().HasIndex(s => new { s.Provider, s.BoardToken }).IsUnique();
         modelBuilder.Entity<GoogleSheetBinding>().HasIndex(e => new { e.SpreadsheetId, e.SheetId, e.SourceId }).IsUnique();
         modelBuilder.Entity<GoogleSheetBinding>().HasIndex(e => new { e.SpreadsheetId, e.SheetId, e.UserId, e.JobId }).IsUnique();

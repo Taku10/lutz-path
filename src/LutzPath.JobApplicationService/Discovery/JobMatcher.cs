@@ -11,7 +11,7 @@ public class JobPreferences
     [RegularExpression("Internship|Entry-level")] public string? PreferredLevel { get; set; }
 }
 
-public record Recommendation(Listing Job, int Score, List<string> Reasons);
+public record Recommendation(Listing Job, int Score, List<string> Reasons, List<string> Unmatched);
 
 public class JobMatcher(JobPreferences preferences)
 {
@@ -25,34 +25,37 @@ public class JobMatcher(JobPreferences preferences)
     public Recommendation Score(Listing job)
     {
         var reasons = new List<string>();
-        int categories = 0;
+        var unmatched = new List<string>();
         if (skills.Length > 0)
         {
-            categories++;
             var skill = skills.FirstOrDefault(s => ContainsTerm(job.Title, s));
             if (skill != null) reasons.Add($"Skill: {skill}");
+            else if (job.Description is { } text && skills.FirstOrDefault(s => ContainsTerm(text, s)) is { } mentioned)
+                reasons.Add($"Skill in description: {mentioned}");
+            else unmatched.Add("Skills");
         }
         if (interests.Length > 0)
         {
-            categories++;
             var interest = interests.FirstOrDefault(s => ContainsTerm(job.Title, s));
             if (interest != null) reasons.Add($"Interest: {interest}");
+            else unmatched.Add("Interests");
         }
         if (locations.Length > 0)
         {
-            categories++;
             var place = locations.FirstOrDefault(s => s.Equals("remote", StringComparison.OrdinalIgnoreCase)
                 ? job.Remote : ContainsTerm(job.Location, s));
             if (place != null) reasons.Add($"Location: {place}");
+            else unmatched.Add("Location");
         }
         if (!string.IsNullOrWhiteSpace(preferences.PreferredLevel))
         {
-            categories++;
             if (job.Level == preferences.PreferredLevel) reasons.Add(job.Level);
+            else unmatched.Add("Job level");
         }
 
+        int categories = reasons.Count + unmatched.Count;
         int score = categories == 0 ? 0 : (int)Math.Round(100.0 * reasons.Count / categories);
-        return new Recommendation(job, score, reasons);
+        return new Recommendation(job, score, reasons, unmatched);
     }
 
     // Match Java without counting JavaScript. Keep punctuation in skills such as C#.

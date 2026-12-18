@@ -14,5 +14,8 @@ public class Listing
     public string? MatchUrl { get; set; }
     public string? Level { get; set; }
     public bool Remote { get; set; }
+    public DateTime? FirstSeenUtc { get; set; }
+    [System.Text.Json.Serialization.JsonIgnore]
+    public bool MissingLastRefresh { get; set; }
     public DateTime? ClosedUtc { get; set; }
 }

@@ -6,19 +6,19 @@ Run Docker Compose from the repository root and open [localhost:3000](http://loc
 
 ## Navigation
 
-- Jobs: tracked postings, Date Found ordering, filters, and 25-row pages.
-- Companies: searchable directory and company-specific jobs.
-- Applications: submitted applications and outcomes.
-- Reminders: upcoming/completed lists, editing, and completion.
-- Job details: posting, visa, application, preparation, and reminder information.
+- Home shows onboarding, current priorities and activity.
+- Find jobs contains Explore, user-scoped saved searches and For you.
+- Tracker groups saved roles, applications, interviews, archived outcomes and companies. The list shows 25 entries per page. The board groups the full filtered set by stage.
+- Reminders groups open tasks by due date and links back to tracked jobs.
+- Resumes manages master documents and tailored versions.
 
-Clicking a job opens details rather than an edit form. Edit job details changes posting information; Update application changes personal tracking fields. Existing applications cannot move to another job or profile. A job chooser is available only when creating an application.
+Use the avatar menu for profile, theme, sign-out and admin integrations. Opening a job shows details, history and actions. Existing applications cannot move to another job or profile.
 
 Company grouping ignores capitalization and repeated spaces, without merging related brands. Filtering, grouping, sorting, and pagination run in the browser over the active profile's tracked jobs. Missing Date Found values sort last.
 
 ## State and persistence
 
-Profiles are workspace selectors, not authentication. Jobs, applications, notes, and reminders are saved through the APIs into SQLite. Only navigation preferences are kept in localStorage/sessionStorage. List context returns after visiting job details or refreshing.
+The server session identifies the signed-in account. Jobs, applications, notes, and reminders are saved through the APIs into SQLite. Saved searches, alert timestamps, theme and navigation preferences use local or session storage. List context returns after visiting job details or refreshing.
 
 Saving a job also creates a Saved application. If that second request fails, the form retains the job ID and retries without duplicating the posting. Failed saves retain form input. Native dialogs support keyboard focus and Escape; the layout supports mobile navigation and reduced motion.
 

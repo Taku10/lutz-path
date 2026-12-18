@@ -30,3 +30,36 @@
   #resume-workspace .button { width: 100%; white-space: normal; }
   #resume-workspace .detail-grid { grid-template-columns: minmax(0, 1fr); }
 }
+
+.resume-steps {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 205px), 1fr));
+  gap: 8px; margin: 0 0 14px; padding: 0; list-style: none;
+}
+.resume-steps button {
+  display: flex; align-items: center; gap: 8px; width: 100%; height: 100%;
+  border: 1px solid var(--line); border-radius: 12px; text-align: left;
+  padding: 12px; font-size: 14px; font-weight: 600; background: var(--surface); color: var(--ink);
+}
+.resume-steps button:hover, .resume-steps button[aria-current] {
+  background: var(--wash); border-color: var(--accent); color: var(--accent);
+}
+.resume-steps span {
+  display: inline-grid; place-items: center; background: var(--soft); border-radius: 50%;
+  font-size: 13px; height: 24px; width: 24px; flex-shrink: 0;
+}
+.resume-steps [aria-current] span { background: var(--accent); color: var(--surface); }
+.resume-steps small { color: var(--success); margin-left: auto; }
+#resume-workspace .detail-panel { min-width: 0; }
+#resume-workspace h2 { scroll-margin-top: 88px; }
+#resume-workspace summary, .resume-dialog summary { color: var(--accent); padding: 12px 0; }
+#resume-upload { border: 1px dashed var(--line); }
+#resume-upload.upload-ready { background: var(--wash); border-color: var(--accent); }
+.resume-dialog { color: var(--ink); background: var(--surface); }
+.resume-dialog .dialog-heading, .resume-dialog .dialog-footer {
+  position: sticky; z-index: 1; background: var(--surface);
+}
+.resume-dialog .dialog-heading { top: 0; }
+.resume-dialog .dialog-footer { bottom: 0; }
+.resume-dialog textarea { scroll-margin-block: 110px; }
+.resume-paragraph-editor { display: grid; gap: 16px; }
+.resume-paragraph-editor textarea[readonly] { background: var(--soft); color: var(--muted); }

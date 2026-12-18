@@ -81,7 +81,7 @@ public class EnhancedDiscoveryTests
     };
 
     [Fact]
-    public async Task MissingJobsCloseAndReturningJobsReopen()
+    public async Task TwoSuccessfulOmissionsCloseAndReturningJobsResetTheGracePeriod()
     {
         using var database = new TestDatabase<JobApplicationsDbContext>(options => new(options));
         var feed = new Feed();
@@ -90,7 +90,21 @@ public class EnhancedDiscoveryTests
         await importer.RefreshAsync(company, default);
         feed.Jobs = [Make("2", "https://example.com/2")];
         await importer.RefreshAsync(company, default);
-        Assert.NotNull(database.Context.Listings.Single(j => j.Id == "1").ClosedUtc);
+        var db = database.Context;
+        db.ChangeTracker.Clear();
+        Assert.Null(db.Listings.Single(j => j.Id == "1").ClosedUtc);
+        feed.Jobs = [Make("1", "https://example.com/1")];
+        await importer.RefreshAsync(company, default);
+        Assert.False(db.Listings.Single(j => j.Id == "1").MissingLastRefresh);
+        feed.Jobs = [Make("2", "https://example.com/2")];
+        await importer.RefreshAsync(company, default);
+        feed.Jobs = [];
+        await Assert.ThrowsAsync<InvalidDataException>(() => importer.RefreshAsync(company, default));
+        db.ChangeTracker.Clear();
+        Assert.Null(db.Listings.Single(j => j.Id == "1").ClosedUtc);
+        feed.Jobs = [Make("2", "https://example.com/2")];
+        await importer.RefreshAsync(company, default);
+        Assert.NotNull(db.Listings.Single(j => j.Id == "1").ClosedUtc);
         feed.Jobs = [Make("1", "https://example.com/1")];
         await importer.RefreshAsync(company, default);
         Assert.Null(database.Context.Listings.Single(j => j.Id == "1").ClosedUtc);
@@ -113,5 +127,45 @@ public class EnhancedDiscoveryTests
         var json = JsonSerializer.SerializeToElement(Assert.IsType<OkObjectResult>(result).Value);
         Assert.Equal(2, json.GetProperty("total").GetInt32());
         Assert.Equal(2, json.GetProperty("items").GetArrayLength());
+    }
+
+    [Fact]
+    public async Task ReplacedIdDoesNotShowOpenPostingAsClosedAndFirstSeenSurvivesRefresh()
+    {
+        using var database = new TestDatabase<JobApplicationsDbContext>(options => new(options));
+        var db = database.Context;
+        var feed = new Feed { Jobs = [Make("1", "https://example.com/jobs/1?utm_source=email")] };
+        var importer = new ListingImporter(feed, db);
+        await importer.RefreshAsync(company, default);
+        feed.Jobs = [Make("2", "https://example.com/jobs/1")];
+        await importer.RefreshAsync(company, default);
+        var first = db.Listings.Single(j => j.Id == "2").FirstSeenUtc;
+        Assert.NotNull(first);
+        feed.Jobs = [Make("2", "https://example.com/jobs/1")];
+        await importer.RefreshAsync(company, default);
+        Assert.Equal(first, db.Listings.Single(j => j.Id == "2").FirstSeenUtc);
+        Assert.NotNull(db.Listings.Single(j => j.Id == "1").ClosedUtc);
+        var controller = new DiscoveryController(db, [company]);
+        foreach (var result in new[] { await controller.Search(default, closed: true),
+            await controller.Search(default, since: DateTimeOffset.UtcNow.AddDays(1)) })
+        {
+            var json = JsonSerializer.SerializeToElement(Assert.IsType<OkObjectResult>(result).Value);
+            Assert.Equal(0, json.GetProperty("total").GetInt32());
+        }
+    }
+
+    [Fact]
+    public async Task LookupMatchesOnlyEnabledImportedUrlsAndKeepsJobIds()
+    {
+        using var database = new TestDatabase<JobApplicationsDbContext>(options => new(options));
+        var db = database.Context;
+        const string link = "https://example.org/job?gh_jid=3";
+        var feed = new Feed { Jobs = [Make("3", link + "&gh_src=abc")] };
+        await new ListingImporter(feed, db).RefreshAsync(company, default);
+        var controller = new DiscoveryController(db, [company]);
+        Assert.IsType<OkObjectResult>(await controller.Lookup(link + "&utm_source=mail#apply", default));
+        Assert.IsType<NotFoundResult>(await controller.Lookup(link + "0", default));
+        Assert.IsType<NotFoundResult>(await new DiscoveryController(db, []).Lookup(link, default));
+        Assert.IsType<BadRequestResult>(await controller.Lookup("file:///private", default));
     }
 }
