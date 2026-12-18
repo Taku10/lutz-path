@@ -3,6 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#faf9f6">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
   <title>Sign in · LutzPath</title>
   <script src="/theme.js"></script>
   <link rel="stylesheet" href="/styles.css">
@@ -30,7 +32,7 @@
       <div class="field"><label for="password">Password</label><input id="password" name="password" type="password" required minlength="12" maxlength="128" aria-describedby="password-hint" autocomplete="current-password"></div>
       <label class="password-toggle"><input type="checkbox" id="show-password"> Show password</label>
       <p id="password-hint" class="form-hint">Existing profile? Ask your administrator to activate it before signing in.</p>
-      <p role="alert"></p>
+      <p role="alert" tabindex="-1"></p>
       <button type="submit" class="button primary">Sign in</button>
     </form>
     <button class="button" id="toggle">Create an account</button>

@@ -33,7 +33,10 @@ toggle.onclick = () => {
 
 form.onsubmit = async event => {
   event.preventDefault();
+  message.textContent = '';
   submit.disabled = toggle.disabled = true;
+  submit.textContent = registering ? 'Creating account…' : 'Signing in…';
+  form.setAttribute('aria-busy', 'true');
   try {
     const response = await fetch('/api/users/account/' + (registering ? 'register' : 'login'), {
       method: 'POST',
@@ -51,5 +54,8 @@ form.onsubmit = async event => {
     message.textContent = 'Could not reach LutzPath. Please try again.';
   } finally {
     submit.disabled = toggle.disabled = false;
+    submit.textContent = registering ? 'Create account' : 'Sign in';
+    form.removeAttribute('aria-busy');
+    if (message.textContent) message.focus();
   }
 };
