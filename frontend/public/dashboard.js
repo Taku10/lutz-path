@@ -106,7 +106,7 @@ export async function mountAdmin(root, api, escape) {
       <p class="form-hint">Changes apply to everyone. Enter a board token such as zoox, then choose Sync now.</p>
       <form class="discovery-filters toolbar">
         <input class="filter-select" name="name" required maxlength="100" placeholder="Company name" aria-label="Company name">
-        <select class="filter-select" name="provider" aria-label="Provider"><option>Greenhouse</option><option>Lever</option><option>Ashby</option></select>
+        <select class="filter-select" name="provider" aria-label="Provider"><option>Greenhouse</option><option>Lever</option><option>Ashby</option><option>SmartRecruiters</option></select>
         <input class="filter-select" name="boardToken" required maxlength="100" placeholder="Board token" aria-label="Board token">
         <button class="button primary">Add board</button>
       </form>
