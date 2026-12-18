@@ -27,6 +27,9 @@ public class JobApplicationsDbContext : DbContext
         modelBuilder.Entity<Job>().HasQueryFilter(j => Student == null || j.OwnerId == Student ||
             (j.OwnerId == null && Applications.Any(a => a.JobId == j.Id && a.UserId == Student)));
         modelBuilder.Entity<Listing>().HasKey(job => new { job.BoardToken, job.Id });
+        modelBuilder.Entity<Listing>().HasIndex(job => job.MatchUrl);
+        modelBuilder.Entity<Listing>().Property(job => job.FirstSeenUtc)
+            .HasConversion(v => v, v => v.HasValue ? DateTime.SpecifyKind(v.Value, DateTimeKind.Utc) : (DateTime?)null);
         modelBuilder.Entity<EmployerSource>().HasIndex(s => new { s.Provider, s.BoardToken }).IsUnique();
         modelBuilder.Entity<GoogleSheetBinding>().HasIndex(e => new { e.SpreadsheetId, e.SheetId, e.SourceId }).IsUnique();
         modelBuilder.Entity<GoogleSheetBinding>().HasIndex(e => new { e.SpreadsheetId, e.SheetId, e.UserId, e.JobId }).IsUnique();

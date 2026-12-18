@@ -23,7 +23,7 @@ public class DiscoveryController(JobApplicationsDbContext db, Company[] companie
     [HttpGet]
     public async Task<IActionResult> Search(CancellationToken token, string q = "", int page = 1,
         string? company = null, string? provider = null, string? location = null,
-        string? level = null, bool remote = false, bool closed = false)
+        string? level = null, bool remote = false, bool closed = false, DateTimeOffset? since = null)
     {
         const int size = 25;
         if (page < 1 || page > int.MaxValue / size) return BadRequest();
@@ -31,7 +31,11 @@ public class DiscoveryController(JobApplicationsDbContext db, Company[] companie
         var boards = companies.Where(c => provider == null || c.Provider == provider)
             .Select(c => c.BoardKey).ToArray();
         var jobs = db.Listings.AsNoTracking().Where(job => boards.Contains(job.BoardToken));
-        jobs = jobs.Where(job => job.ClosedUtc.HasValue == closed);
+        var openKeys = jobs.Where(job => job.ClosedUtc == null).Select(job => job.MatchUrl ?? job.JobUrl);
+        jobs = closed
+            ? jobs.Where(job => job.ClosedUtc != null && !openKeys.Contains(job.MatchUrl ?? job.JobUrl))
+            : jobs.Where(job => job.ClosedUtc == null);
+        if (since.HasValue) jobs = jobs.Where(job => job.FirstSeenUtc >= since.Value.UtcDateTime);
         if (company != null) jobs = jobs.Where(job => job.Company == company);
         if (level != null) jobs = jobs.Where(job => job.Level == level);
         if (remote) jobs = jobs.Where(job => job.Remote);

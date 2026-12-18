@@ -114,4 +114,28 @@ public class EnhancedDiscoveryTests
         Assert.Equal(2, json.GetProperty("total").GetInt32());
         Assert.Equal(2, json.GetProperty("items").GetArrayLength());
     }
+
+    [Fact]
+    public async Task ReplacedIdDoesNotShowOpenPostingAsClosedAndFirstSeenSurvivesRefresh()
+    {
+        using var database = new TestDatabase<JobApplicationsDbContext>(options => new(options));
+        var db = database.Context;
+        var feed = new Feed { Jobs = [Make("1", "https://example.com/jobs/1?utm_source=email")] };
+        var importer = new ListingImporter(feed, db);
+        await importer.RefreshAsync(company, default);
+        feed.Jobs = [Make("2", "https://example.com/jobs/1")];
+        await importer.RefreshAsync(company, default);
+        var first = db.Listings.Single(j => j.Id == "2").FirstSeenUtc;
+        Assert.NotNull(first);
+        feed.Jobs = [Make("2", "https://example.com/jobs/1")];
+        await importer.RefreshAsync(company, default);
+        Assert.Equal(first, db.Listings.Single(j => j.Id == "2").FirstSeenUtc);
+        var controller = new DiscoveryController(db, [company]);
+        foreach (var result in new[] { await controller.Search(default, closed: true),
+            await controller.Search(default, since: DateTimeOffset.UtcNow.AddDays(1)) })
+        {
+            var json = JsonSerializer.SerializeToElement(Assert.IsType<OkObjectResult>(result).Value);
+            Assert.Equal(0, json.GetProperty("total").GetInt32());
+        }
+    }
 }

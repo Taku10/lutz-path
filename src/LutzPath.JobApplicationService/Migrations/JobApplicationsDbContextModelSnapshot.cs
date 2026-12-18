@@ -253,6 +253,9 @@ namespace LutzPath.JobApplicationService.Migrations
                     b.Property<string>("Description")
                         .HasColumnType("TEXT");
 
+                    b.Property<DateTime?>("FirstSeenUtc")
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("JobUrl")
                         .IsRequired()
                         .HasColumnType("TEXT");
@@ -275,6 +278,8 @@ namespace LutzPath.JobApplicationService.Migrations
                         .HasColumnType("TEXT");
 
                     b.HasKey("BoardToken", "Id");
+
+                    b.HasIndex("MatchUrl");
 
                     b.ToTable("Listings");
                 });

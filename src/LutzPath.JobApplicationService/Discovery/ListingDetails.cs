@@ -5,15 +5,20 @@ namespace LutzPath.JobApplicationService.Discovery;
 
 public static class ListingDetails
 {
-    public static void Prepare(Listing job)
+    public static string? MatchKey(string? value)
     {
         // Keep meaningful parameters like Stripe's gh_jid. Ignore tracking tags.
-        var url = new Uri(job.JobUrl);
+        if (!Uri.TryCreate(value, UriKind.Absolute, out var url)
+            || url.Scheme is not ("https" or "http") || url.UserInfo.Length > 0) return null;
         var parameters = url.Query.TrimStart('?').Split('&', StringSplitOptions.RemoveEmptyEntries)
             .Where(key => !key.StartsWith("utm_", StringComparison.OrdinalIgnoreCase)
                 && !key.StartsWith("gh_src=", StringComparison.OrdinalIgnoreCase));
-        job.MatchUrl = new UriBuilder(url) { Fragment = "", Query = string.Join("&", parameters) }.Uri.AbsoluteUri;
+        return new UriBuilder(url) { Fragment = "", Query = string.Join("&", parameters) }.Uri.AbsoluteUri;
+    }
 
+    public static void Prepare(Listing job)
+    {
+        job.MatchUrl = MatchKey(job.JobUrl);
         var title = job.Title.ToLowerInvariant();
         if (Regex.IsMatch(title, @"\b(intern|internship|co-op)\b"))
             job.Level = "Internship";

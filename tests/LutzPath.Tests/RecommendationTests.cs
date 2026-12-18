@@ -58,7 +58,7 @@ public class RecommendationTests
         var disabled = Role("3");
         disabled.BoardToken = "disabled";
         db.Listings.AddRange(Role("1"), closed, disabled, Role("4"));
-        db.Jobs.Add(new Job { Id = 1, Company = "Demo", Title = "Intern", JobUrl = Role("1").JobUrl });
+        db.Jobs.Add(new Job { Id = 1, Company = "Demo", Title = "Intern", JobUrl = Role("1").JobUrl + "?utm_campaign=mail" });
         db.Applications.Add(new JobApplication { UserId = 1, JobId = 1 });
         await db.SaveChangesAsync();
         var controller = new RecommendationsController(db, [new Company("Demo", "demo", "example.com", true)]);

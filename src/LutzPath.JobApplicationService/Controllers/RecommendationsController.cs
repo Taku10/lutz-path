@@ -18,8 +18,10 @@ public class RecommendationsController(JobApplicationsDbContext db, Company[] co
                       where application.UserId == userId && job.JobUrl != null
                       select job.JobUrl;
 
+        var savedKeys = (await tracked.ToListAsync(token)).Select(ListingDetails.MatchKey)
+            .OfType<string>().Distinct().ToArray();
         var jobs = await db.Listings.AsNoTracking()
-            .Where(j => j.ClosedUtc == null && boards.Contains(j.BoardToken) && !tracked.Contains(j.JobUrl))
+            .Where(j => j.ClosedUtc == null && boards.Contains(j.BoardToken) && !savedKeys.Contains(j.MatchUrl ?? j.JobUrl))
             .ToListAsync(token);
 
         var matcher = new JobMatcher(preferences);
