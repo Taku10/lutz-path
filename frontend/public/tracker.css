@@ -32,3 +32,16 @@
   .stage-column:not(:has(article)) { display:none }
 }
 .import-row { display:flex; gap:12px; align-items:center; flex-wrap:wrap }
+
+/* Keep the first result visible above the phone navigation. */
+@media (max-width: 600px) {
+  #main:has(.view-switch) .page-heading {
+    flex-flow:row wrap; gap:8px; align-items:center; margin-bottom:12px;
+  }
+  #main:has(.view-switch) .page-heading :is(.eyebrow,.page-description) { display:none }
+  #main:has(.view-switch) .page-heading h1 { margin:0 }
+  .tracker-bar:has(.view-switch) { margin-bottom:10px; gap:8px }
+  .tracker-bar:has(.view-switch) .section-nav {
+    display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); width:100%;
+  }
+}

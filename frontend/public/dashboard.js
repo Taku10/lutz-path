@@ -92,8 +92,8 @@ export async function mountDashboard(root, api, escape, applications, admin, use
   try {
     const jobs = await api('/jobs/dashboard');
     summary.innerHTML = `<h2>${jobs.total} open jobs</h2>` +
-      jobs.byCompany.slice(0, 5).map(item => `<div class="dashboard-line"><div>${escape(item.company)}</div><strong>${item.count}</strong></div>`).join('') +
-      '<a href="#companies">Browse all companies →</a>';
+      jobs.byCompany.slice(0, 5).map(item => `<div class="dashboard-line"><a href="#discover?company=${encodeURIComponent(item.company)}">${escape(item.company)}</a><strong>${item.count}</strong></div>`).join('') +
+      '<a href="#discover">Browse open jobs →</a>';
   } catch (error) {
     summary.textContent = error.message;
   }

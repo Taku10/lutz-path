@@ -11,12 +11,16 @@ export function mountDiscovery(root, api, escape, save, trackedUrls, userId) {
   const form = root.querySelector('.job-search');
   const toggle = form.querySelector('.filter-toggle');
   const options = form.querySelector('#more-options');
-  const keyword = new URLSearchParams(location.hash.split('?')[1]).get('keyword');
-  if (owner !== userId || keyword !== null) {
+  const query = new URLSearchParams(location.hash.split('?')[1]);
+  const keyword = query.get('keyword');
+  const company = query.get('company');
+  if (owner !== userId || keyword !== null || company !== null) {
     owner = userId;
     currentPage = 1;
-    filters = new URLSearchParams(keyword ? {q: keyword} : {});
-    if (keyword !== null) history.replaceState(history.state, '', '#discover');
+    filters = new URLSearchParams();
+    if (keyword) filters.set('q', keyword);
+    if (company) filters.set('company', company);
+    if (keyword !== null || company !== null) history.replaceState(history.state, '', '#discover');
   }
 
   function expand(open) {
