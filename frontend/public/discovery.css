@@ -1,0 +1,13 @@
+.job-search #more-options { grid-template-columns: repeat(auto-fit, minmax(min(100%, 175px), 1fr)); }
+.job-browser .result-item { transition: background-color .15s, border-color .15s; }
+.job-browser .result-item > span { min-width: 0; }
+.job-browser .match-note { line-height: 1.6; }
+.job-browser .match-gaps { margin-top: 6px; color: var(--ink); font-size: 14px; }
+.job-browser .posting-actions { gap: 8px; }
+@media (min-width: 961px) and (max-width: 1240px) {
+  .job-search { grid-template-columns: repeat(4,minmax(0,1fr)); }
+  .job-search input.filter-select { grid-column: span 2; }
+}
+@media (max-width: 480px) {
+  .job-browser .posting-actions > * { flex: 1 1 100%; }
+}
