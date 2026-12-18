@@ -11,19 +11,32 @@
   <link rel="stylesheet" href="/styles.css">
   <link rel="stylesheet" href="/workspace.css">
   <link rel="stylesheet" href="/resumes.css">
+  <link rel="stylesheet" href="/discovery.css">
+  <link rel="stylesheet" href="/tracker.css">
+  <script type="module" src="/shell.js"></script>
   <script type="module" src="/app.js"></script>
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
-  <div id="sidebar-scrim" class="sidebar-scrim" hidden></div>
-  <aside class="sidebar" id="sidebar" aria-label="Workspace navigation">
+  <aside class="sidebar" id="sidebar">
     <a href="#dashboard" class="brand"><img width="35" height="35" src="/favicon.svg" alt="">LutzPath</a>
-    <nav class="nav" id="navigation"></nav>
+    <nav class="nav" id="navigation" aria-label="Workspace"></nav>
   </aside>
   <div class="workspace">
     <header class="topbar">
-      <div class="breadcrumb"><button class="icon-button mobile-menu" id="mobile-menu" aria-label="Open navigation" aria-expanded="false" aria-controls="sidebar"></button><span class="breadcrumb-root">Your workspace</span><span class="breadcrumb-separator">/</span><span id="breadcrumb-current">Overview</span></div>
-      <div class="topbar-actions"><select class="theme-choice" aria-label="Theme"><option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option></select><button class="icon-button" data-action="refresh" aria-label="Refresh workspace" title="Refresh workspace" id="refresh-button"></button><button class="icon-button notifications" data-view="reminders" aria-label="View reminders" id="reminders-button"></button><button data-action="edit-profile" id="sidebar-avatar" class="avatar" aria-label="Edit profile">LP</button><button class="button" id="logout">Sign out</button></div>
+      <div class="breadcrumb"><img src="/favicon.svg" width="28" height="28" alt="LutzPath"><span id="breadcrumb-current">Home</span></div>
+      <button hidden id="refresh-button" data-action="refresh" aria-label="Refresh workspace"></button>
+      <div class="account-control">
+        <button class="avatar" id="sidebar-avatar" aria-label="Account settings" aria-expanded="false" aria-controls="account-options">LP</button>
+        <div id="account-options" hidden>
+          <button data-action="edit-profile">Edit profile</button>
+          <a hidden id="integrations-link" href="#integrations">Integrations</a>
+          <label>Theme
+            <select class="theme-choice"><option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option></select>
+          </label>
+          <button id="logout">Sign out</button>
+        </div>
+      </div>
     </header>
     <div id="connection-banner" class="connection-banner" role="alert" hidden></div>
     <main id="main" tabindex="-1" aria-busy="true"><div class="loading-screen"><span class="spinner"></span><span>Getting your workspace ready…</span></div></main>
