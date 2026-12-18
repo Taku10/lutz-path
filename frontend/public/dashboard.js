@@ -4,7 +4,7 @@ export function applicationStats(applications) {
   const submitted = applications.filter(a => !['Saved', 'NotApplied'].includes(a.status));
   const total = submitted.length;
   const interviews = submitted.filter(a => a.status === 'Interview').length;
-  const offers = submitted.filter(a => a.status === 'Offer').length;
+  const offers = submitted.filter(a => ['Offer','Accepted'].includes(a.status)).length;
   const share = count => total ? Math.round(100 * count / total) + '%' : '—';
   return { total, interviews, offers, interviewShare: share(interviews), offerShare: share(offers) };
 }
@@ -59,10 +59,10 @@ export async function mountDashboard(root, api, escape, applications, admin, use
     <section class="panel">
       <h2 class="sr-only">Application progress</h2>
       <div class="dashboard-stats">
-        <div>Submitted<strong>${stats.total}</strong></div>
-        <div>Interview stage<strong>${stats.interviews} · ${stats.interviewShare}</strong></div>
+        <div><a href="#applications">Submitted</a><strong>${stats.total}</strong></div>
+        <div><a href="#interviews">Interview stage</a><strong>${stats.interviews} · ${stats.interviewShare}</strong></div>
         <div>Offers<strong>${stats.offers} · ${stats.offerShare}</strong></div>
-        <div>Saved jobs<strong>${applications.filter(a => a.status === 'Saved').length}</strong></div>
+        <div><a href="#saved">Saved jobs</a><strong>${applications.filter(a => ['NotApplied','Saved'].includes(a.status)).length}</strong></div>
       </div>
       <p class="form-hint">Percentages show the current share of submitted applications.</p>
     </section>

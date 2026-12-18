@@ -6,7 +6,7 @@ import { configureResumes, renderResumes, openTailoring } from './resumes.js';
 const $ = (selector, root = document) => root.querySelector(selector);
 const trackerFilters = { priority: '', availability: '', city: '' };
 const statusLabel = status => ({ NotApplied: 'Saved', Assessment: 'OA / Assessment', Interview: 'Interviewing' }[status] || status);
-const statuses = ['NotApplied', 'Saved', 'Applied', 'Assessment', 'Interview', 'Offer', 'Accepted', 'Rejected', 'Withdrawn'];
+const statuses = ['Saved', 'Applied', 'Assessment', 'Interview', 'Offer', 'Accepted', 'Rejected', 'Withdrawn'];
 import { mountDiscovery } from './discover.js';
 import { mountRecommendations } from './recommendations.js';
 import { mountDashboard, mountAdmin } from './dashboard.js';
@@ -374,9 +374,16 @@ function openApplication(id = null) {
   }
   const application = state.applications.find(application => application.id === id);
   const job = jobFor(application);
-  const options = state.jobs.map(job => [job.id, job.title + ' — ' + job.company]);
-  const fields = (application ? '<p class="form-hint"><strong>' + escape(job?.title || 'Job unavailable') + '</strong><br>' + escape(job?.company || '') + '</p>' : selectField('jobId', 'Opportunity', options, state.jobs.at(-1)?.id)) +
-    `<div class="field-row">${selectField('status', 'Application status', statuses.map(status => [status, statusLabel(status)]), application?.status || 'Applied')}${field('dateApplied', 'Applied on', 'date', application ? toDateInput(application.dateApplied) : todayDate(), '', true)}</div>${field('interviewDate', 'Interview date & time', 'datetime-local', toLocalInput(application?.interviewDate), '', true)}<p class="field-hint">Times are entered in your local time and saved automatically in UTC.</p>${textareaField('notes', 'Your notes', application?.notes, 'People, next steps, questions… keep it all here.')}<details class="tracker-details"><summary>Tracking & preparation notes</summary>${field('dateFound','Date found','date',application ? application.dateFound : todayDate(),'',true)}${field('priority','Priority','text',application?.priority,'maxlength="20000" placeholder="e.g. High or High–Medium"',true)}${textareaField('interviewPrepNotes','Interview prep notes',application?.interviewPrepNotes)}${textareaField('resumeTips','Resume tips',application?.resumeTips)}${textareaField('dsaTopicsToKnow','DSA topics to know',application?.dsaTopicsToKnow)}${textareaField('additionalSourceNotes','Additional source notes',application?.additionalSourceNotes)}</details><p class="form-hint">Manage follow-up dates in Reminders after saving this application. Link each reminder to the relevant application.</p>`;
+  const saved = trackedEntries().filter(({application}) => !isSubmitted(application.status));
+  if (!application && !saved.length) return openJob(null, true);
+  const options = [['', 'Choose a saved job'], ...saved.map(({job}) => [job.id, job.title + ' — ' + job.company])];
+  if (!application) {
+    showEditor({type:'choose'}, 'Add application', 'Select a job to keep your notes and reminders together.',
+      selectField('jobId', 'Opportunity', options, '') + '<button type="button" class="text-button" data-action="new-job-for-application">Add a new role instead</button>', 'Continue');
+    return;
+  }
+  const fields = '<p class="form-hint"><strong>' + escape(job?.title || 'Job unavailable') + '</strong><br>' + escape(job?.company || '') + '</p>' +
+    `<div class="field-row">${selectField('status', 'Application status', statuses.map(status => [status, statusLabel(status)]), application?.status === 'NotApplied' ? 'Saved' : application?.status || 'Applied')}${field('dateApplied', 'Applied on', 'date', application ? toDateInput(application.dateApplied) : todayDate(), '', true)}</div>${field('interviewDate', 'Interview date & time', 'datetime-local', toLocalInput(application?.interviewDate), '', true)}<p class="field-hint">Times are entered in your local time and saved automatically in UTC.</p>${textareaField('notes', 'Your notes', application?.notes, 'People, next steps, questions… keep it all here.')}<details class="tracker-details"><summary>Tracking & preparation notes</summary>${field('dateFound','Date found','date',application ? application.dateFound : todayDate(),'',true)}${field('priority','Priority','text',application?.priority,'maxlength="20000" placeholder="e.g. High or High–Medium"',true)}${textareaField('interviewPrepNotes','Interview prep notes',application?.interviewPrepNotes)}${textareaField('resumeTips','Resume tips',application?.resumeTips)}${textareaField('dsaTopicsToKnow','DSA topics to know',application?.dsaTopicsToKnow)}${textareaField('additionalSourceNotes','Additional source notes',application?.additionalSourceNotes)}</details><p class="form-hint">Manage follow-up dates in Reminders after saving this application. Link each reminder to the relevant application.</p>`;
   const footer = application ? `<button type="button" class="icon-button danger delete-action" data-action="delete-application" data-id="${application.id}" aria-label="Delete application">${icon('trash')}</button>` : '';
   const subheader = job ? `<div class="dialog-subheader">${companyMark(job.company, escape)}<span><strong>${escape(job.company)}</strong><small>${escape(job.location || 'Your next opportunity')}</small></span></div>` : '';
   showEditor({ type: 'application', id: application?.id }, application ? 'Edit application' : 'Add application', application ? 'Status, interview details, and everything in between.' : 'A little organization for a big possibility.', fields, application ? 'Save changes' : 'Add application', footer, subheader);
@@ -590,7 +597,8 @@ function restoreList(route) {
   if (!snapshot) { try { snapshot = JSON.parse(sessionStorage.getItem('lutzpath.list.' + state.userId + '.' + route)); } catch {} }
   state.query = snapshot?.query || '';
   state.status = snapshot?.status || '';
-  if (route === 'applications' && !isSubmitted(state.status)) state.status = '';
+  if (state.status === 'NotApplied') state.status = 'Saved';
+  if (state.status && !belongsTo(route, state.status)) state.status = '';
   Object.assign(trackerFilters, { priority: '', availability: '', city: '' }, snapshot?.filters || {});
   listPage = snapshot?.page || 1;
   listSort = snapshot?.sort || 'newest';
@@ -642,7 +650,7 @@ function filterEntries(entries) {
 }
 function workspaceFilters(entries) {
   const submitted = state.view === 'applications';
-  const choices = statuses.filter(status => status !== 'NotApplied' && belongsTo(state.view, status));
+  const choices = statuses.filter(status => belongsTo(state.view, status));
   const sortOptions = submitted
     ? [['newest','Latest application first'],['oldest','Earliest application first']]
     : [['newest','Newest found first'],['oldest','Oldest found first']];
@@ -869,7 +877,7 @@ document.addEventListener('click', async event => {
     case 'new-job': openJob(); break;
     case 'edit-job': openJob(id); break;
     case 'new-job-for-application': openJob(null, true); break;
-    case 'new-application': openJob(null, true); break;
+    case 'new-application': openApplication(); break;
     case 'edit-application': openApplication(id); break;
     case 'new-reminder': openReminder(null, id || null); break;
     case 'job-detail': location.hash = 'job/' + id; break;
@@ -886,7 +894,18 @@ document.addEventListener('click', async event => {
   }
 });
 document.addEventListener('submit', event => {
-  if (event.target.id === 'editor-form') saveEditor(event);
+  if (event.target.id !== 'editor-form') return;
+  if (editorState?.type === 'choose') {
+    event.preventDefault();
+    const jobId = Number(event.target.elements.jobId.value);
+    const entry = trackedEntries().find(({job}) => job.id === jobId);
+    if (!entry) return;
+    openApplication(entry.application.id);
+    $('#field-status').value = 'Applied';
+    $('#field-dateApplied').value = todayDate();
+    return;
+  }
+  saveEditor(event);
 });
 document.addEventListener('input', event => {
   if (event.target.id === 'workspace-search') { state.query = event.target.value; listPage = 1; render(); }
